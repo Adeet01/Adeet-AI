@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Changelog — Adeet AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav-wrap">
+  <header class="x nav">
+    <a href="index.html" class="lg"><span class="logo"><i></i></span>Adeet AI</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="download.html">Download</a></li>
+      <li><a href="features.html">Features</a></li>
+      <li><a href="version-history.html">Versions</a></li>
+      <li><a href="changelog.html" class="active">Changelog</a></li>
+      <li><a href="requirements.html">Requirements</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li><a href="creator.html" style="color:var(--accent); font-weight:600">Creator</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Golden</span></button>
+    </div>
+  </header>
+</div>
+
+<main class="x" style="padding-top:40px">
+  <div style="text-align:center; max-width:700px; margin:0 auto 40px">
+    <span class="badge"><i></i>Release Notes & Changes</span>
+    <h1 style="font-size:clamp(32px,5vw,56px); margin:16px 0 12px; font-weight:500">Changelog</h1>
+    <p style="color:var(--muted); font-size:16px">Complete history of security patches, architectural improvements, and new capabilities added to Adeet AI.</p>
+  </div>
+
+  <div style="max-width:800px; margin:0 auto 60px">
+    
+    <!-- v1.0.0 -->
+    <div class="box panel" style="margin-bottom:28px">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px">
+        <div style="display:flex; align-items:center; gap:10px">
+          <span style="font-size:22px; font-weight:600">Version 1.0.0</span>
+          <span class="tag-badge latest">CURRENT STABLE</span>
+        </div>
+        <small style="color:var(--muted)">Released November 26, 2026</small>
+      </div>
+
+      <h4 style="margin:14px 0 8px; font-size:15px; color:var(--text)">Authentication & Security Hardening</h4>
+      <ul style="color:var(--muted); font-size:14px; padding-left:20px; line-height:1.7; margin:0 0 16px">
+        <li><b>Authoritative Email Verification:</b> Integrated Firebase Admin SDK with <code>check_revoked=True</code> to eliminate unverified or spoofed registration access across all backend endpoints.</li>
+        <li><b>Exclusive Creator Binding:</b> Pinned Creator identity strictly to User ID 11 (<code>kumaradeet22@gmail.com</code>), permanently locking the legacy account to ordinary user permissions.</li>
+        <li><b>Persistent Rate Limiter:</b> Added SQLite WAL-backed persistent rate limiting on login, registration, and verification resend endpoints to survive application restarts.</li>
+        <li><b>PyInstaller Packaging Hardening:</b> Bundled dynamic submodules for <code>firebase_admin</code> and <code>core.rate_limiter</code> in standalone binary distribution.</li>
+      </ul>
+
+      <h4 style="margin:14px 0 8px; font-size:15px; color:var(--text)">Desktop Assistant & Neural Capabilities</h4>
+      <ul style="color:var(--muted); font-size:14px; padding-left:20px; line-height:1.7; margin:0">
+        <li><b>Faster-Whisper Neural STT:</b> Local on-device speech transcription without telemetry leakage.</li>
+        <li><b>Desktop HUD:</b> Dedicated desktop application window with system overlay controls.</li>
+        <li><b>Roblox Studio Integration:</b> Automated game tree search, Luau code generation, and scene generation.</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<footer class="x">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <div class="lg" style="margin-bottom:12px"><span class="logo"><i></i></span> Adeet AI</div>
+      <p style="color:var(--muted); max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="download.html">Download</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="version-history.html">Version History</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Platforms</h4>
+      <ul>
+        <li><a href="download.html">Windows 10 / 11</a></li>
+        <li><a href="download.html">macOS (Coming Soon)</a></li>
+        <li><a href="download.html">Android (Coming Soon)</a></li>
+        <li><a href="requirements.html">System Requirements</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Creator & API</h4>
+      <ul>
+        <li><a href="creator.html">Creator Dashboard</a></li>
+        <li><a href="contact.html">Contact & Support</a></li>
+        <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank">Update API (JSON)</a></li>
+        <li><a href="requirements.html">Platform Compatibility</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet (<a href="mailto:kumaradeet22@gmail.com" style="color:var(--accent)">kumaradeet22@gmail.com</a>).</span>
+    <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
+  </div>
+</footer>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

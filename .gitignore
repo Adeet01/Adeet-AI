@@ -1,0 +1,59 @@
+# ADEET AI — Official Repository .gitignore
+
+# Environment secrets and local configuration
+.env
+.env.*
+!.env.example
+*.local
+
+# Database files (local telemetry and release state)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/*.db
+data/*.sqlite*
+
+# Binary installer distributions (hosted on GitHub Releases, NOT in git history)
+data/releases/
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.apk
+*.zip
+*.tar.gz
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary directories and test scratches
+test_scratch_*/
+temp/
+tmp/
+.temp/
+
+# Node / Netlify artifacts
+node_modules/
+.netlify/
+
+# Internal development audit reports, test logs, and deployment manuals
+ADEET_AI_*.md
+WEBSITE_TEST_REPORT.md
+NETLIFY_DEPLOYMENT_GUIDE.md
+
+# OS artifacts
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+._*

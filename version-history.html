@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Version History — Adeet AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav-wrap">
+  <header class="x nav">
+    <a href="index.html" class="lg"><span class="logo"><i></i></span>Adeet AI</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="download.html">Download</a></li>
+      <li><a href="features.html">Features</a></li>
+      <li><a href="version-history.html" class="active">Versions</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="requirements.html">Requirements</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li><a href="creator.html" style="color:var(--accent); font-weight:600">Creator</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Golden</span></button>
+    </div>
+  </header>
+</div>
+
+<main class="x" style="padding-top:40px">
+  <div style="text-align:center; max-width:700px; margin:0 auto 40px">
+    <span class="badge"><i></i>Public Release Registry</span>
+    <h1 style="font-size:clamp(32px,5vw,56px); margin:16px 0 12px; font-weight:500">Version History</h1>
+    <p style="color:var(--muted); font-size:16px">Chronological record of every official Adeet AI release, signed binaries, SHA-256 integrity digests, and direct installer links.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Release Title</th>
+          <th>Platform & Arch</th>
+          <th>File Size</th>
+          <th>SHA-256 Checksum</th>
+          <th>Date Published</th>
+          <th>Download</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>v1.0.0</b> <span class="tag-badge latest" style="font-size:10px; margin-left:4px">LATEST</span></td>
+          <td>Adeet AI Initial Release</td>
+          <td><span style="font-family:var(--mono)">Windows x64</span></td>
+          <td>~23 MB</td>
+          <td><code style="font-size:11px; font-family:var(--mono); color:var(--accent)">240d1cb0d0abb037...</code></td>
+          <td>November 26, 2026</td>
+          <td>
+            <a href="/api/releases/download/Adeet-AI-v1.0.0-windows-x64.exe" class="pill" style="font-size:12px; padding:4px 10px">⬇ .EXE</a>
+          </td>
+        </tr>
+        <tr>
+          <td><b>v1.0.0-rc</b></td>
+          <td>Security Hardening & Packaging Build</td>
+          <td><span style="font-family:var(--mono)">Windows x64</span></td>
+          <td>~23 MB</td>
+          <td><code style="font-size:11px; font-family:var(--mono); color:var(--muted)">d81a9f0e132c...</code></td>
+          <td>November 26, 2026</td>
+          <td><span style="color:var(--muted); font-size:12px">Archived</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- API JSON Note -->
+  <div class="box panel" style="margin:40px 0 60px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px">
+    <div>
+      <b style="font-size:16px; display:block; margin-bottom:4px">Programmatic Release Manifest</b>
+      <p style="color:var(--muted); font-size:14px; margin:0">You can query the live release history endpoint programmatically over HTTP+JSON.</p>
+    </div>
+    <a href="/api/releases" target="_blank" class="pill" style="font-family:var(--mono); font-size:13px">GET /api/releases ↗</a>
+  </div>
+</main>
+
+<footer class="x">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <div class="lg" style="margin-bottom:12px"><span class="logo"><i></i></span> Adeet AI</div>
+      <p style="color:var(--muted); max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="download.html">Download</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="version-history.html">Version History</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Platforms</h4>
+      <ul>
+        <li><a href="download.html">Windows 10 / 11</a></li>
+        <li><a href="download.html">macOS (Coming Soon)</a></li>
+        <li><a href="download.html">Android (Coming Soon)</a></li>
+        <li><a href="requirements.html">System Requirements</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Creator & API</h4>
+      <ul>
+        <li><a href="creator.html">Creator Dashboard</a></li>
+        <li><a href="contact.html">Contact & Support</a></li>
+        <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank">Update API (JSON)</a></li>
+        <li><a href="requirements.html">Platform Compatibility</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet (<a href="mailto:kumaradeet22@gmail.com" style="color:var(--accent)">kumaradeet22@gmail.com</a>).</span>
+    <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
+  </div>
+</footer>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

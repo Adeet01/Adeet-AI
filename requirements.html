@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System Requirements — Adeet AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav-wrap">
+  <header class="x nav">
+    <a href="index.html" class="lg"><span class="logo"><i></i></span>Adeet AI</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="download.html">Download</a></li>
+      <li><a href="features.html">Features</a></li>
+      <li><a href="version-history.html">Versions</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="requirements.html" class="active">Requirements</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li><a href="creator.html" style="color:var(--accent); font-weight:600">Creator</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Golden</span></button>
+    </div>
+  </header>
+</div>
+
+<main class="x" style="padding-top:40px">
+  <div style="text-align:center; max-width:700px; margin:0 auto 40px">
+    <span class="badge"><i></i>Hardware & OS Compatibility</span>
+    <h1 style="font-size:clamp(32px,5vw,56px); margin:16px 0 12px; font-weight:500">System Requirements</h1>
+    <p style="color:var(--muted); font-size:16px">Recommended specifications to run Adeet AI with full local neural speech processing and real-time inference.</p>
+  </div>
+
+  <div class="table-wrap" style="margin-bottom:50px">
+    <table>
+      <thead>
+        <tr>
+          <th>Platform</th>
+          <th>Supported OS Versions</th>
+          <th>Processor / Architecture</th>
+          <th>Memory (RAM)</th>
+          <th>Storage Space</th>
+          <th>Build Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Windows</b></td>
+          <td>Windows 10 (Build 19041+) or Windows 11</td>
+          <td>64-bit Intel Core i3 / AMD Ryzen 3 or higher</td>
+          <td>4 GB (8 GB Recommended for Local STT)</td>
+          <td>1.2 GB free space</td>
+          <td><span class="tag-badge latest">AVAILABLE NOW</span></td>
+        </tr>
+        <tr>
+          <td><b>macOS</b></td>
+          <td>macOS 12 (Monterey), macOS 13, 14, 15</td>
+          <td>Apple Silicon (M1/M2/M3/M4) or Intel Core i5 x64</td>
+          <td>4 GB (8 GB Recommended)</td>
+          <td>1.5 GB free space</td>
+          <td><span class="tag-badge draft">COMING SOON</span></td>
+        </tr>
+        <tr>
+          <td><b>Android</b></td>
+          <td>Android 8.0 (Oreo) or later</td>
+          <td>64-bit ARM (ARM64-v8a)</td>
+          <td>3 GB minimum</td>
+          <td>350 MB free space</td>
+          <td><span class="tag-badge draft">COMING SOON</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box panel" style="margin-bottom:60px">
+    <h3 style="margin:0 0 10px; font-size:18px; font-weight:500">Local Neural Audio Processing Notice</h3>
+    <p style="color:var(--muted); font-size:14px; margin:0">Adeet AI includes Faster-Whisper quantized neural audio models. While it operates efficiently on CPUs using AVX2 instructions, systems with 8 GB RAM or dedicated GPU acceleration will experience near-zero latency transcription.</p>
+  </div>
+</main>
+
+<footer class="x">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <div class="lg" style="margin-bottom:12px"><span class="logo"><i></i></span> Adeet AI</div>
+      <p style="color:var(--muted); max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="download.html">Download</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="version-history.html">Version History</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Platforms</h4>
+      <ul>
+        <li><a href="download.html">Windows 10 / 11</a></li>
+        <li><a href="download.html">macOS (Coming Soon)</a></li>
+        <li><a href="download.html">Android (Coming Soon)</a></li>
+        <li><a href="requirements.html">System Requirements</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Creator & API</h4>
+      <ul>
+        <li><a href="creator.html">Creator Dashboard</a></li>
+        <li><a href="contact.html">Contact & Support</a></li>
+        <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank">Update API (JSON)</a></li>
+        <li><a href="requirements.html">Platform Compatibility</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet (<a href="mailto:kumaradeet22@gmail.com" style="color:var(--accent)">kumaradeet22@gmail.com</a>).</span>
+    <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
+  </div>
+</footer>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

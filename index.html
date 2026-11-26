@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adeet AI — Official Download & Automatic Update Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="nav-wrap">
+  <header class="x nav">
+    <a href="index.html" class="lg"><span class="logo"><i></i></span>Adeet AI</a>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active">Home</a></li>
+      <li><a href="download.html">Download</a></li>
+      <li><a href="features.html">Features</a></li>
+      <li><a href="version-history.html">Versions</a></li>
+      <li><a href="changelog.html">Changelog</a></li>
+      <li><a href="requirements.html">Requirements</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li><a href="creator.html" style="color:var(--accent); font-weight:600">Creator</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Golden</span></button>
+    </div>
+  </header>
+</div>
+
+<main class="x">
+  <section class="hero">
+    <span class="badge"><i></i>Version 1.0.0 · Ready to install</span>
+    <h1>Install Adeet AI<br>in seconds.</h1>
+    <p>One quick setup and your AI is on your device, always up to date and ready to help.</p>
+    <div class="cta">
+      <button class="go" id="dl">⬇ Download for <span id="osName">Windows</span></button>
+      <button class="pill" id="other">Other platforms</button>
+    </div>
+    <div class="meta" id="meta">Adeet-AI-Setup.exe · 23 MB · x64 · Windows 10 or 11</div>
+  </section>
+
+  <section class="grid" id="install">
+    <div class="box panel reveal">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Platform"></div>
+      <p class="lab" id="cmdLab">Install with one command</p>
+      <div class="cmd"><code id="cmd">winget install AdeetAI.AdeetAI</code><button class="cp" id="cp">Copy</button></div>
+      <p class="lab">Or download the installer</p>
+      <div class="file">
+        <span class="ic" aria-hidden="true">⬇</span>
+        <div><b id="fname">Adeet-AI-Setup.exe</b><small id="fsize">23 MB · SHA-256 Verified</small></div>
+        <button class="pill" id="fdl">Download</button>
+      </div>
+      <p class="lab">Then</p>
+      <ol class="steps" id="steps"></ol>
+      <p class="lab">Requirements</p>
+      <div class="reqs" id="reqs"></div>
+    </div>
+
+    <div class="box win reveal" id="installer" style="animation-delay:.12s,0s">
+      <div class="wbar"><i></i><i></i><i></i><span>Adeet AI Setup</span></div>
+      <div class="wbody">
+        <div class="logo"><i></i></div>
+        <h3 id="wt">Ready to install</h3>
+        <p id="ws">Adeet AI will be installed for your account.</p>
+        <div class="bar"><b id="fill"></b></div>
+        <div class="pct"><span id="pct">0%</span><span id="spd"></span></div>
+        <ul class="st" id="st">
+          <li>Downloading installer…</li>
+          <li>Verifying SHA-256 hash…</li>
+          <li>Configuring local workspace…</li>
+          <li>Finishing up…</li>
+        </ul>
+        <button class="go" id="inst">Install</button>
+        <button class="ghost" id="again" hidden>Run the demo again</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="feats">
+    <div class="f">
+      <i>⚡</i>
+      <b>One-click setup</b>
+      <span>No complicated dependencies or manual setup. Download, launch, and immediately access your neural assistant.</span>
+    </div>
+    <div class="f">
+      <i>⟳</i>
+      <b>Automatic updates</b>
+      <span>Built-in background update service checks signed release manifests and keeps your assistant current.</span>
+    </div>
+    <div class="f">
+      <i>◈</i>
+      <b>Cryptographically Verified</b>
+      <span>Every published build is hashed with SHA-256 and authenticated authoritatively by the Creator.</span>
+    </div>
+  </section>
+</main>
+
+<footer class="x">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <div class="lg" style="margin-bottom:12px"><span class="logo"><i></i></span> Adeet AI</div>
+      <p style="color:var(--muted); max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="download.html">Download</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="version-history.html">Version History</a></li>
+        <li><a href="changelog.html">Changelog</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Platforms</h4>
+      <ul>
+        <li><a href="download.html">Windows 10 / 11</a></li>
+        <li><a href="download.html">macOS (Coming Soon)</a></li>
+        <li><a href="download.html">Android (Coming Soon)</a></li>
+        <li><a href="requirements.html">System Requirements</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Creator & API</h4>
+      <ul>
+        <li><a href="creator.html">Creator Dashboard</a></li>
+        <li><a href="contact.html">Contact & Support</a></li>
+        <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank">Update API (JSON)</a></li>
+        <li><a href="requirements.html">Platform Compatibility</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet (<a href="mailto:kumaradeet22@gmail.com" style="color:var(--accent)">kumaradeet22@gmail.com</a>).</span>
+    <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
+  </div>
+</footer>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
