@@ -33,8 +33,13 @@ function initCreatorDashboard() {
         return;
       }
 
-      // Store token and verify
-      creatorToken = secretInput || 'adeet-creator-session-active';
+      if (!secretInput || secretInput.length === 0) {
+        alert('Authentication Error: Please enter your Creator session passkey.');
+        return;
+      }
+
+      // Store explicit passkey and verify
+      creatorToken = secretInput;
       localStorage.setItem('adeet_creator_token', creatorToken);
       showDashboard();
     };

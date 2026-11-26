@@ -6,15 +6,27 @@
 const CANONICAL_CREATOR_EMAIL = "kumaradeet22@gmail.com";
 
 exports.handler = async (event) => {
+  // Fail closed if the production secret is missing, empty, or less than 16 non-whitespace characters
+  const configuredSecret = (process.env.CREATOR_DASHBOARD_SECRET || "").trim();
+  if (!configuredSecret || configuredSecret.length < 16) {
+    return {
+      statusCode: 500,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        error: "SERVER_MISCONFIGURED",
+        message: "Server authentication configuration error: CREATOR_DASHBOARD_SECRET is missing or invalid."
+      })
+    };
+  }
+
   const authHeader = event.headers.authorization || event.headers.Authorization || "";
   let token = "";
   if (authHeader.startsWith("Bearer ")) {
     token = authHeader.split(" ")[1].trim();
   }
 
-  // Authorize creator token
-  const expectedSecret = process.env.CREATOR_DASHBOARD_SECRET || "adeet-secret-creator-2026";
-  const isValid = token === "adeet-creator-session-active" || token === expectedSecret || token.startsWith("creator_token_");
+  // Authenticate strictly against configured environment secret
+  const isValid = token.length > 0 && token === configuredSecret;
 
   if (!isValid) {
     return {
