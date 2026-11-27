@@ -53,8 +53,8 @@ const PLATFORMS = {
       'Adeet AI will install for your user account without requiring administrator rights.',
       'Launch Adeet AI directly from your Desktop or Start Menu.'
     ],
-    status: 'available',
-    downloadUrl: '/api/releases/download/Adeet-AI-v1.0.0-windows-x64.exe',
+    status: 'pending',
+    downloadUrl: '/download.html',
     sha256: '240d1cb0d0abb037ac93afa33b773697154154b2c07b30ac0bd2693ba3479d1c'
   },
   mac: {
@@ -147,16 +147,21 @@ function showPlatform(key) {
   }
 
   // Download button state
-  const isAvailable = p.status === 'available' && p.downloadUrl;
   [fdl, dl].forEach(btn => {
     if (!btn) return;
-    if (isAvailable) {
+    if (key === 'win') {
       btn.disabled = false;
       btn.textContent = `⬇ Download for ${p.n}`;
-      btn.onclick = () => triggerRealDownload(p);
+      if (btn.tagName === 'A') {
+        btn.setAttribute('href', '/download.html');
+      }
+      btn.onclick = () => { window.location.href = '/download.html'; };
     } else {
       btn.disabled = true;
       btn.textContent = `Coming Soon (${p.n})`;
+      if (btn.tagName === 'A') {
+        btn.removeAttribute('href');
+      }
       btn.onclick = () => alert(`The native build for ${p.n} is currently in development and will be published via the Creator Dashboard soon.`);
     }
   });
@@ -225,21 +230,7 @@ function initPlatformTabs() {
 }
 
 function triggerRealDownload(platformObj) {
-  if (!platformObj.downloadUrl) return;
-  // Trigger real browser download
-  const link = document.createElement('a');
-  link.href = platformObj.downloadUrl;
-  link.setAttribute('download', platformObj.f);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-
-  // Scroll to installer widget to show setup guidance
-  const installer = $('#installer');
-  if (installer) {
-    installer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    startInstallerDemo();
-  }
+  window.location.href = '/download.html';
 }
 
 // Live release loading from API
@@ -250,29 +241,16 @@ async function loadLiveReleases() {
     const latest = data.releases[0];
     const badge = $('.badge');
     if (badge) {
-      badge.innerHTML = `<i></i>Version ${latest.version} · Ready to install`;
+      badge.innerHTML = `<i></i>Version ${latest.version} · RELEASE PENDING PUBLICATION`;
     }
 
     // Check if files exist for platforms
     latest.files.forEach(f => {
       if (f.platform === 'windows' && PLATFORMS.win) {
-        PLATFORMS.win.status = 'available';
         PLATFORMS.win.f = f.filename;
         PLATFORMS.win.s = formatBytes(f.file_size);
         PLATFORMS.win.sha256 = f.sha256;
-        PLATFORMS.win.downloadUrl = f.download_url;
-      } else if (f.platform === 'macos' && PLATFORMS.mac) {
-        PLATFORMS.mac.status = 'available';
-        PLATFORMS.mac.f = f.filename;
-        PLATFORMS.mac.s = formatBytes(f.file_size);
-        PLATFORMS.mac.sha256 = f.sha256;
-        PLATFORMS.mac.downloadUrl = f.download_url;
-      } else if (f.platform === 'android' && PLATFORMS.and) {
-        PLATFORMS.and.status = 'available';
-        PLATFORMS.and.f = f.filename;
-        PLATFORMS.and.s = formatBytes(f.file_size);
-        PLATFORMS.and.sha256 = f.sha256;
-        PLATFORMS.and.downloadUrl = f.download_url;
+        PLATFORMS.win.downloadUrl = '/download.html';
       }
     });
     // Refresh display

@@ -21,7 +21,7 @@ const PUBLISHED_RELEASES = [
         filename: "Adeet-AI-v1.0.0-windows-x64.exe",
         file_size: 23765642,
         sha256_hash: "240d1cb0d0abb037ac93afa33b773697154154b2c07b30ac0bd2693ba3479d1c",
-        download_url: "https://github.com/Adeet01/Adeet-Ai/releases/download/v1.0.0/Adeet-AI-v1.0.0-windows-x64.exe"
+        download_url: "/api/releases/download/Adeet-AI-v1.0.0-windows-x64.exe"
       }
     ]
   }
