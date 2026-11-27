@@ -10,7 +10,7 @@
  */
 
 const GITHUB_REPO_OWNER = "Adeet01";
-const GITHUB_REPO_NAME = "Adeet-Ai";
+const GITHUB_REPO_NAME = "Adeet-AI";
 const RELEASE_TAG = "v1.0.0";
 const EXPECTED_FILENAME = "Adeet-AI-v1.0.0-windows-x64.exe";
 const EXPECTED_SHA256 = "240d1cb0d0abb037ac93afa33b773697154154b2c07b30ac0bd2693ba3479d1c";
