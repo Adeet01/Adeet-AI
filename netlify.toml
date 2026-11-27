@@ -8,12 +8,11 @@
   NODE_VERSION = "20"
 
 # Redirect API requests to Netlify serverless functions
-# NOTE: /api/releases/download/* must come BEFORE the broader /api/releases/* rule
+# NOTE: /api/releases/download/* routes to download guard function (checks asset availability)
 [[redirects]]
   from = "/api/releases/download/*"
-  to = "https://github.com/Adeet01/Adeet-Ai/releases/download/v1.0.0/:splat"
-  status = 301
-  force = true
+  to = "/.netlify/functions/download/:splat"
+  status = 200
 
 [[redirects]]
   from = "/api/updates/*"

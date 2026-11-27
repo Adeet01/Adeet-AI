@@ -41,8 +41,8 @@
   </section>
 
   <section class="grid" id="install">
-    <div class="box panel reveal">
-      <div class="tabs" id="tabs" role="tablist" aria-label="Platform"></div>
+    <div class="box panel reveal" style="min-width:0">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Platform" style="min-width:0"></div>
       <p class="lab" id="cmdLab">Install with one command</p>
       <div class="cmd"><code id="cmd">winget install AdeetAI.AdeetAI</code><button class="cp" id="cp">Copy</button></div>
       <p class="lab">Or download the installer</p>
@@ -57,8 +57,8 @@
       <div class="reqs" id="reqs"></div>
     </div>
 
-    <div class="box win reveal" id="installer" style="animation-delay:.12s,0s">
-      <div class="wbar"><i></i><i></i><i></i><span>Adeet AI Setup</span></div>
+    <div class="box win reveal" id="installer" style="min-width:0; animation-delay:.12s,0s">
+      <div class="wbar" style="min-width:0"><i></i><i></i><i></i><span>Adeet AI Setup</span></div>
       <div class="wbody">
         <div class="logo"><i></i></div>
         <h3 id="wt">Ready to install</h3>

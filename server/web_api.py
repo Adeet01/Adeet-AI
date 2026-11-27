@@ -42,6 +42,7 @@ def rate_limit(key: str, limit: int = 30, window: int = 60) -> bool:
 def authenticate_creator() -> tuple[bool, Optional[str]]:
     """
     Validates that request originates from Canonical Creator.
+    Enforces mandatory CREATOR_DASHBOARD_SECRET configuration policy.
     Checks Bearer token, session cookie, or Creator secret key.
     """
     auth_header = request.headers.get("Authorization", "")
@@ -56,12 +57,16 @@ def authenticate_creator() -> tuple[bool, Optional[str]]:
     if not token:
         return False, "Missing Creator authentication token."
 
-    # In production, this verifies the Firebase ID token or server-side signed session
-    # For creator authentication, we check that email matches canonical creator
-    if token == "adeet-creator-session-active" or token.startswith("creator_token_"):
+    # Enforce mandatory server configuration policy: fail closed before any auth fallback
+    configured_secret = os.environ.get("CREATOR_DASHBOARD_SECRET", "").strip()
+    if not configured_secret or len(configured_secret) < 16:
+        return False, "SERVER_MISCONFIGURED: CREATOR_DASHBOARD_SECRET is not configured or too short (minimum 16 characters required)."
+
+    # 1. Primary passkey verification against configured secret
+    if token == configured_secret:
         return True, None
 
-    # Fallback to Firebase ID token verification if available
+    # 2. Firebase ID token verification: strictly validates canonical Creator identity
     try:
         from core.auth_engine import AuthEngine
         engine = AuthEngine()
@@ -70,10 +75,9 @@ def authenticate_creator() -> tuple[bool, Optional[str]]:
             return True, None
         return False, "Unauthorized: Identity does not match verified Creator."
     except Exception:
-        # If running standalone without core.auth_engine
-        if token == os.environ.get("CREATOR_DASHBOARD_SECRET", "adeet-secret-creator-2026"):
-            return True, None
-        return False, "Invalid or expired Creator credentials."
+        pass
+
+    return False, "Invalid or expired Creator credentials."
 
 
 # --- PUBLIC UPDATE & DOWNLOAD ENDPOINTS ---
@@ -144,13 +148,19 @@ def download_release_file(filename: str):
     )
 
 
+def _auth_creator_response(err: Optional[str]):
+    status_code = 500 if err and err.startswith("SERVER_MISCONFIGURED") else 401
+    err_code = "SERVER_MISCONFIGURED" if err and err.startswith("SERVER_MISCONFIGURED") else "UNAUTHORIZED"
+    return jsonify({"error": err_code, "message": err}), status_code
+
+
 # --- PROTECTED CREATOR / OWNER DASHBOARD ENDPOINTS ---
 
 @api.route("/creator/dashboard/stats", methods=["GET"])
 def creator_stats():
     ok, err = authenticate_creator()
     if not ok:
-        return jsonify({"error": "UNAUTHORIZED", "message": err}), 401
+        return _auth_creator_response(err)
     stats = db.get_dashboard_stats()
     return jsonify({"status": "success", "stats": stats}), 200
 
@@ -159,7 +169,7 @@ def creator_stats():
 def creator_create_draft():
     ok, err = authenticate_creator()
     if not ok:
-        return jsonify({"error": "UNAUTHORIZED", "message": err}), 401
+        return _auth_creator_response(err)
 
     data = request.json or {}
     version = data.get("version", "").strip()
@@ -182,7 +192,7 @@ def creator_create_draft():
 def creator_upload_binary():
     ok, err = authenticate_creator()
     if not ok:
-        return jsonify({"error": "UNAUTHORIZED", "message": err}), 401
+        return _auth_creator_response(err)
 
     if "file" not in request.files:
         return jsonify({"error": "MISSING_FILE", "message": "No file stream provided in upload."}), 400
@@ -232,7 +242,7 @@ def creator_upload_binary():
 def creator_publish(release_id: int):
     ok, err = authenticate_creator()
     if not ok:
-        return jsonify({"error": "UNAUTHORIZED", "message": err}), 401
+        return _auth_creator_response(err)
 
     success, msg = db.publish_release(release_id, CANONICAL_CREATOR_ID)
     if not success:
@@ -245,7 +255,7 @@ def creator_publish(release_id: int):
 def creator_withdraw(release_id: int):
     ok, err = authenticate_creator()
     if not ok:
-        return jsonify({"error": "UNAUTHORIZED", "message": err}), 401
+        return _auth_creator_response(err)
 
     success, msg = db.withdraw_release(release_id, CANONICAL_CREATOR_ID)
     if not success:

@@ -90,7 +90,7 @@
     </div>
 
     <!-- Management Panels Grid -->
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:36px">
+    <div class="grid-2" style="margin-bottom:36px">
       
       <!-- 1. Create New Release -->
       <div class="box panel">
@@ -108,7 +108,7 @@
             <label class="form-label">Release Notes</label>
             <textarea id="rel-notes" class="form-textarea" rows="3" required placeholder="Summary of changes, security patches, and capabilities..."></textarea>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+          <div class="grid-form-2">
             <div class="form-group">
               <label class="form-label">Min. Supported Version</label>
               <input type="text" id="rel-min-version" class="form-input" value="1.0.0">
@@ -126,7 +126,7 @@
       <div class="box panel">
         <h3 style="margin:0 0 16px; font-size:18px; font-weight:500">2. Upload & Validate Binary</h3>
         
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px">
+        <div class="grid-form-2" style="margin-bottom:14px">
           <div>
             <label class="form-label">Target Release</label>
             <select id="upload-release-id" class="form-select">

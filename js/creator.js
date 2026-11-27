@@ -11,13 +11,27 @@ document.addEventListener('DOMContentLoaded', () => {
 const CREATOR_EMAIL = 'kumaradeet22@gmail.com';
 let creatorToken = localStorage.getItem('adeet_creator_token') || '';
 
-function initCreatorDashboard() {
+async function initCreatorDashboard() {
   const loginSection = document.getElementById('creator-login-section');
   const dashboardSection = document.getElementById('creator-dashboard-section');
   const authForm = document.getElementById('creator-auth-form');
 
+  // Verify stored session with server before revealing dashboard
   if (creatorToken) {
-    showDashboard();
+    try {
+      const res = await AdeetAPI.getCreatorStats(creatorToken);
+      if (res && res.status === 'success' && res.stats) {
+        renderDashboard(res.stats);
+      } else {
+        localStorage.removeItem('adeet_creator_token');
+        creatorToken = '';
+        showLogin();
+      }
+    } catch (err) {
+      localStorage.removeItem('adeet_creator_token');
+      creatorToken = '';
+      showLogin();
+    }
   } else {
     showLogin();
   }
@@ -27,6 +41,7 @@ function initCreatorDashboard() {
       e.preventDefault();
       const emailInput = document.getElementById('auth-email').value.trim();
       const secretInput = document.getElementById('auth-secret').value.trim();
+      const submitBtn = authForm.querySelector('button[type="submit"]');
 
       if (emailInput.toLowerCase() !== CREATOR_EMAIL.toLowerCase()) {
         alert('Access Denied: Only the verified Creator account (kumaradeet22@gmail.com) is authorized.');
@@ -38,10 +53,40 @@ function initCreatorDashboard() {
         return;
       }
 
-      // Store explicit passkey and verify
-      creatorToken = secretInput;
-      localStorage.setItem('adeet_creator_token', creatorToken);
-      showDashboard();
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Verifying with server…';
+      }
+
+      try {
+        // Authenticate with server-side endpoint BEFORE granting access to dashboard UI
+        const res = await AdeetAPI.getCreatorStats(secretInput);
+        if (res && res.status === 'success' && res.stats) {
+          creatorToken = secretInput;
+          localStorage.setItem('adeet_creator_token', creatorToken);
+          renderDashboard(res.stats);
+        } else if (res && res.error === 'SERVER_MISCONFIGURED') {
+          alert('Server Error (HTTP 500): CREATOR_DASHBOARD_SECRET is not configured on Netlify.');
+          localStorage.removeItem('adeet_creator_token');
+          creatorToken = '';
+          showLogin();
+        } else {
+          alert('Authentication Failed (HTTP 401): Invalid Creator passkey. Access denied.');
+          localStorage.removeItem('adeet_creator_token');
+          creatorToken = '';
+          showLogin();
+        }
+      } catch (err) {
+        alert('Network Error: Unable to reach authentication server.');
+        localStorage.removeItem('adeet_creator_token');
+        creatorToken = '';
+        showLogin();
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Authenticate & Open Dashboard';
+        }
+      }
     };
   }
 
@@ -72,50 +117,55 @@ function showLogin() {
   if (dashSec) dashSec.hidden = true;
 }
 
-function showDashboard() {
+function renderDashboard(stats) {
   const loginSec = document.getElementById('creator-login-section');
   const dashSec = document.getElementById('creator-dashboard-section');
   if (loginSec) loginSec.hidden = true;
   if (dashSec) dashSec.hidden = false;
 
-  loadCreatorStats();
+  updateStatsDisplay(stats);
   loadReleasesList();
+}
+
+function updateStatsDisplay(s) {
+  if (!s) return;
+  const dlTotal = document.getElementById('stat-total-dl');
+  const dlWin = document.getElementById('stat-win-dl');
+  const dlMac = document.getElementById('stat-mac-dl');
+  const dlAnd = document.getElementById('stat-and-dl');
+  const relCount = document.getElementById('stat-rel-count');
+
+  if (dlTotal) dlTotal.textContent = s.total_downloads || 0;
+  if (dlWin) dlWin.textContent = s.platform_downloads ? s.platform_downloads.windows : 0;
+  if (dlMac) dlMac.textContent = s.platform_downloads ? s.platform_downloads.macos : 0;
+  if (dlAnd) dlAnd.textContent = s.platform_downloads ? s.platform_downloads.android : 0;
+  if (relCount) relCount.textContent = s.published_releases_count || 0;
+
+  // Render audit log
+  const auditTbody = document.getElementById('audit-log-tbody');
+  if (auditTbody && s.recent_activity) {
+    auditTbody.innerHTML = '';
+    s.recent_activity.forEach(log => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="tag-badge latest">${escapeHtml(log.action)}</span></td>
+        <td>${log.release_id ? 'Release #' + log.release_id : 'System'}</td>
+        <td>${escapeHtml(log.details || '')}</td>
+        <td><small style="color:var(--muted)">${new Date(log.timestamp).toLocaleString()}</small></td>
+      `;
+      auditTbody.appendChild(tr);
+    });
+  }
 }
 
 async function loadCreatorStats() {
   const res = await AdeetAPI.getCreatorStats(creatorToken);
   if (res && res.status === 'success' && res.stats) {
-    const s = res.stats;
-    const dlTotal = document.getElementById('stat-total-dl');
-    const dlWin = document.getElementById('stat-win-dl');
-    const dlMac = document.getElementById('stat-mac-dl');
-    const dlAnd = document.getElementById('stat-and-dl');
-    const relCount = document.getElementById('stat-rel-count');
-
-    if (dlTotal) dlTotal.textContent = s.total_downloads || 0;
-    if (dlWin) dlWin.textContent = s.platform_downloads ? s.platform_downloads.windows : 0;
-    if (dlMac) dlMac.textContent = s.platform_downloads ? s.platform_downloads.macos : 0;
-    if (dlAnd) dlAnd.textContent = s.platform_downloads ? s.platform_downloads.android : 0;
-    if (relCount) relCount.textContent = s.published_releases_count || 0;
-
-    // Render audit log
-    const auditTbody = document.getElementById('audit-log-tbody');
-    if (auditTbody && s.recent_activity) {
-      auditTbody.innerHTML = '';
-      s.recent_activity.forEach(log => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><span class="tag-badge latest">${escapeHtml(log.action)}</span></td>
-          <td>${log.release_id ? 'Release #' + log.release_id : 'System'}</td>
-          <td>${escapeHtml(log.details || '')}</td>
-          <td><small style="color:var(--muted)">${new Date(log.timestamp).toLocaleString()}</small></td>
-        `;
-        auditTbody.appendChild(tr);
-      });
-    }
-  } else if (res && res.error === 'UNAUTHORIZED') {
+    updateStatsDisplay(res.stats);
+  } else {
     alert('Session expired or unauthorized. Please re-authenticate.');
     localStorage.removeItem('adeet_creator_token');
+    creatorToken = '';
     showLogin();
   }
 }
@@ -174,6 +224,7 @@ async function handleCreateRelease(e) {
   };
 
   const res = await AdeetAPI.createDraftRelease(creatorToken, payload);
+  if (handleAuthFailure(res)) return;
   if (res.status === 'success') {
     alert(`Draft Release v${version} created successfully (ID: ${res.release_id}). You can now upload the binaries.`);
     // Select this release in upload dropdown
@@ -258,6 +309,8 @@ function initUploadDropzone() {
           if (progressPct) progressPct.textContent = `${percent}% (Hashing SHA-256...)`;
         });
 
+        if (handleAuthFailure(res)) return;
+
         if (res.status === 'success') {
           alert(`Binary successfully validated and uploaded!\nFile: ${res.metadata.filename}\nSHA-256: ${res.metadata.sha256_hash}`);
           selectedUploadFile = null;
@@ -280,6 +333,7 @@ function initUploadDropzone() {
 async function publishRelease(releaseId) {
   if (!confirm(`Are you sure you want to publish Release #${releaseId} to all clients?`)) return;
   const res = await AdeetAPI.publishRelease(creatorToken, releaseId);
+  if (handleAuthFailure(res)) return;
   if (res.status === 'success') {
     alert('Release published successfully! Clients will now discover this version on update checks.');
     loadReleasesList();
@@ -292,6 +346,7 @@ async function publishRelease(releaseId) {
 async function withdrawRelease(releaseId) {
   if (!confirm(`Are you sure you want to withdraw Release #${releaseId}? Clients will no longer receive this version.`)) return;
   const res = await AdeetAPI.withdrawRelease(creatorToken, releaseId);
+  if (handleAuthFailure(res)) return;
   if (res.status === 'success') {
     alert('Release marked as withdrawn.');
     loadReleasesList();
@@ -299,6 +354,24 @@ async function withdrawRelease(releaseId) {
   } else {
     alert(`Withdrawal failed: ${res.message || res.error}`);
   }
+}
+
+function handleAuthFailure(res) {
+  if (res && (res.error === 'UNAUTHORIZED' || res.status === 401)) {
+    alert('Authentication Failed: Session expired or invalid Creator passkey. Please log in again.');
+    localStorage.removeItem('adeet_creator_token');
+    creatorToken = '';
+    showLogin();
+    return true;
+  }
+  if (res && (res.error === 'SERVER_MISCONFIGURED' || res.status === 500)) {
+    alert('Server Error (HTTP 500): CREATOR_DASHBOARD_SECRET is not configured on Netlify.');
+    localStorage.removeItem('adeet_creator_token');
+    creatorToken = '';
+    showLogin();
+    return true;
+  }
+  return false;
 }
 
 function escapeHtml(str) {

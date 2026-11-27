@@ -448,11 +448,143 @@ footer { padding: 40px 0 50px; color: var(--muted); font-size: 13.5px; border-to
 
 [hidden] { display: none !important; }
 
-@media (max-width: 900px) {
-  .grid { grid-template-columns: 1fr; }
-  .feats { grid-template-columns: 1fr; }
-  .stat-grid { grid-template-columns: 1fr 1fr; }
+/* Responsive Multi-Column Utility Classes */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.grid-form-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Tablet & Medium Screens (max-width: 1024px) */
+@media (max-width: 1024px) {
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-grid { grid-template-columns: 2fr 1fr 1fr; gap: 24px; }
+}
+
+/* Mobile & Small Tablet Screens (max-width: 768px) */
+@media (max-width: 768px) {
+  .x { padding: 0 20px; }
+  .grid { grid-template-columns: minmax(0, 1fr); margin-top: 32px; }
+  .grid-3 { grid-template-columns: 1fr; gap: 16px; }
+  .grid-2 { grid-template-columns: 1fr; gap: 16px; }
+  .grid-form-2 { grid-template-columns: 1fr; gap: 10px; }
+  .feats { grid-template-columns: 1fr; gap: 14px; margin: 40px 0 30px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  /* Navigation: Touch-friendly horizontal scrollable pill bar */
+  .nav {
+    flex-wrap: wrap;
+    padding: 12px 0;
+    gap: 12px;
+  }
+  .nav-links {
+    order: 3;
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 2px 8px;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-links li {
+    flex: none;
+  }
+  .nav-links a {
+    white-space: nowrap;
+    padding: 8px 14px;
+    background: var(--raised);
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 13.5px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+
+  /* Responsive Hero */
+  .hero { padding: 48px 0 16px; }
+  .hero h1 { font-size: clamp(28px, 7vw, 48px); }
+  .hero p { font-size: 15px; margin-bottom: 24px; }
+  .cta {
+    flex-direction: column;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    gap: 10px;
+  }
+  .cta .go, .cta .pill {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  /* Touch accessibility for inputs and tabs */
+  .tab { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .form-input, .form-textarea, .form-select {
+    min-height: 44px;
+    font-size: 16px; /* Prevents auto-zoom in mobile Safari */
+  }
+  .dropzone { padding: 28px 16px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  th, td { padding: 10px 14px; font-size: 13px; }
+}
+
+/* Narrow Mobile Screens (max-width: 480px, down to 320px) */
+@media (max-width: 480px) {
+  .x { padding: 0 14px; }
+  .hero { padding: 36px 0 12px; }
+  .hero h1 { font-size: 26px; }
+  .badge { font-size: 11.5px; padding: 4px 10px; max-width: 100%; white-space: normal; text-align: center; }
+  .panel { padding: 18px 14px; }
+  .box { border-radius: 16px; }
+  .stat-grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
-  .nav { flex-wrap: wrap; }
-  .nav-links { order: 3; width: 100%; overflow-x: auto; padding: 10px 0 4px; }
+  .footer-bottom { flex-direction: column; gap: 12px; text-align: center; }
+  .wbody { padding: 22px 14px 18px; }
+
+  /* Command snippet wraps cleanly */
+  .cmd {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .cmd code { font-size: 12px; max-width: 100%; min-width: 0; overflow-x: auto; }
+  .cmd .cp { width: 100%; text-align: center; min-height: 36px; }
+
+  /* Download file card adapts to vertical stack */
+  .file {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    gap: 12px;
+    padding: 14px 12px;
+  }
+  .file .ic { margin: 0 auto; }
+  .file .pill { width: 100%; justify-content: center; min-height: 44px; }
+
+  .meta { font-size: 11.5px; word-break: break-word; }
+  .toast { right: 12px; bottom: 12px; left: 12px; max-width: none; }
 }
