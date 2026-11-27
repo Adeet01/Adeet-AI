@@ -140,7 +140,7 @@ function showPlatform(key) {
   if (fname) fname.textContent = p.f;
   if (fsize) {
     if (p.status === 'available') {
-      fsize.textContent = `${p.s} · SHA256: ${p.sha256 ? p.sha256.substring(0, 12) + '...' : 'Verified'}`;
+      fsize.textContent = `${p.s} · Release Pending Publication`;
     } else {
       fsize.textContent = 'Coming Soon — This platform build is not published yet';
     }

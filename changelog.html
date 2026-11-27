@@ -50,7 +50,7 @@
       <h4 style="margin:14px 0 8px; font-size:15px; color:var(--text)">Authentication & Security Hardening</h4>
       <ul style="color:var(--muted); font-size:14px; padding-left:20px; line-height:1.7; margin:0 0 16px">
         <li><b>Authoritative Email Verification:</b> Integrated Firebase Admin SDK with <code>check_revoked=True</code> to eliminate unverified or spoofed registration access across all backend endpoints.</li>
-        <li><b>Exclusive Creator Binding:</b> Pinned Creator identity strictly to User ID 11 (<code>kumaradeet22@gmail.com</code>), permanently locking the legacy account to ordinary user permissions.</li>
+        <li><b>Exclusive Creator Binding:</b> Pinned Creator identity strictly to canonical Adeet — Creator, permanently locking the legacy account to ordinary user permissions.</li>
         <li><b>Persistent Rate Limiter:</b> Added SQLite WAL-backed persistent rate limiting on login, registration, and verification resend endpoints to survive application restarts.</li>
         <li><b>PyInstaller Packaging Hardening:</b> Bundled dynamic submodules for <code>firebase_admin</code> and <code>core.rate_limiter</code> in standalone binary distribution.</li>
       </ul>
@@ -101,7 +101,7 @@
     </div>
   </div>
   <div class="footer-bottom">
-    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet (<a href="mailto:kumaradeet22@gmail.com" style="color:var(--accent)">kumaradeet22@gmail.com</a>).</span>
+    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
     <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
   </div>
 </footer>
