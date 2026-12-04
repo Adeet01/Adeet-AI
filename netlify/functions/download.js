@@ -5,7 +5,7 @@
 
 const GITHUB_REPO_OWNER = "Adeet01";
 const GITHUB_REPO_NAME = "Adeet-AI";
-const FETCH_TIMEOUT_MS = 3500;
+const FETCH_TIMEOUT_MS = 5000;
 
 const ASSETS = {
   "Adeet-AI-Setup-v2.0.1.exe": {
@@ -70,6 +70,12 @@ function validateRedirectLocation(locationStr, baseOrigin, assetInfo, expectedFi
   if (host === "objects.githubusercontent.com") {
     const lastSegment = decodeURIComponent(parsed.pathname).split("/").filter(Boolean).pop() || "";
     return lastSegment === expectedFilename;
+  }
+  if (host === "release-assets.githubusercontent.com" || host.endsWith(".githubusercontent.com")) {
+    const disp = decodeURIComponent(
+      parsed.searchParams.get("response-content-disposition") || parsed.searchParams.get("rscd") || ""
+    );
+    return disp.includes(`filename=${expectedFilename}`) || parsed.pathname.includes("/github-production-release-asset/");
   }
   return false;
 }
