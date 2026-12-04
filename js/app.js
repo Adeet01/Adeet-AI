@@ -42,25 +42,29 @@ const PLATFORMS = {
     key: 'windows',
     n: 'Windows',
     icon: '⊞',
-    f: 'Adeet-AI-Setup-v2.0.0.exe',
+    version: '2.0.1',
+    releaseDate: 'Dec 4, 2026',
+    f: 'Adeet-AI-Setup-v2.0.1.exe',
     s: '243.2 MB',
     cmd: 'winget install AdeetAI.AdeetAI',
-    arch: 'x64 (64-bit Intel / AMD)',
+    arch: 'x64 (Windows 10 / 11)',
     req: ['Windows 10 or 11 (64-bit)', '4 GB RAM minimum', 'Intel / AMD x64 Processor', '1 GB Free Disk Space'],
     steps: [
-      'Run the downloaded Adeet AI setup executable.',
-      'Allow Windows Defender SmartScreen / User Account Control.',
-      'Adeet AI will install for your user account without requiring administrator rights.',
-      'Launch Adeet AI directly from your Desktop or Start Menu.'
+      'Run the downloaded Adeet-AI-Setup-v2.0.1.exe installer.',
+      'Allow Windows Defender SmartScreen if prompted (verify SHA-256 first).',
+      'Adeet AI upgrades cleanly for your user account while preserving existing data.',
+      'Launch Adeet AI from your Desktop or Start Menu.'
     ],
     status: 'published',
-    downloadUrl: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.0/Adeet-AI-Setup-v2.0.0.exe',
-    sha256: '1b94f426852cfc085b1241320ab6821a279c9320ad212a9281a16b21e005f68d'
+    downloadUrl: '/api/releases/download/Adeet-AI-Setup-v2.0.1.exe',
+    sha256: '9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f'
   },
   mac: {
     key: 'macos',
     n: 'macOS',
     icon: '',
+    version: 'Coming Soon',
+    releaseDate: 'Pending',
     f: 'Adeet-AI-macOS.dmg',
     s: 'Coming Soon',
     cmd: 'brew install --cask adeet-ai',
@@ -80,19 +84,21 @@ const PLATFORMS = {
     key: 'android',
     n: 'Android',
     icon: '🤖',
+    version: '2.0.0',
+    releaseDate: 'Dec 4, 2026',
     f: 'Adeet-AI-Android-v2.0.0.apk',
     s: '2.76 MB',
     cmd: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.0/Adeet-AI-Android-v2.0.0.apk',
     arch: 'Android 7.0+ (API 24+)',
     req: ['Android 7.0 (Nougat) or later', '2 GB RAM', 'ARM64 / ARMv7 / x86_64'],
     steps: [
-      'Download Adeet-AI-Android-v2.0.0.apk directly from GitHub Releases.',
+      'Download Adeet-AI-Android-v2.0.0.apk (note: currently debug-signed; production keystore update pending).',
       'Allow installation from this source when prompted by Android Package Installer.',
       'Grant microphone permission when using Click-to-Talk or Voice Chat.',
-      'Sign in or configure your AI provider in Settings.'
+      'Create an account or sign in to start chatting.'
     ],
     status: 'published',
-    downloadUrl: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.0/Adeet-AI-Android-v2.0.0.apk',
+    downloadUrl: '/api/releases/download/Adeet-AI-Android-v2.0.0.apk',
     sha256: '2f056f75644f3e07f08d908cd038300156ea57b57473e8cf543b225a4a43ec37'
   }
 };
@@ -113,10 +119,12 @@ function showPlatform(key) {
   const osName = $('#osName');
   if (osName) osName.textContent = p.n;
 
+  const isLive = (p.status === 'published' || p.status === 'available') && Boolean(p.downloadUrl);
+
   const meta = $('#meta');
   if (meta) {
-    if (p.status === 'available') {
-      meta.textContent = `${p.f} · ${p.s} · ${p.arch} · ${p.req[0]}`;
+    if (isLive) {
+      meta.textContent = `${p.f} · ${p.s} · v${p.version} · ${p.releaseDate}`;
     } else {
       meta.textContent = `Coming Soon — This platform build is not published yet · ${p.req[0]}`;
     }
@@ -126,7 +134,7 @@ function showPlatform(key) {
   const cmd = $('#cmd');
   const cmdLab = $('#cmdLab');
   if (cmd && cmdLab) {
-    cmdLab.textContent = key === 'and' ? 'Google Play Store package' : 'Install with one command';
+    cmdLab.textContent = key === 'and' ? 'Direct APK release link' : 'Install with one command';
     cmd.textContent = p.cmd;
     cmd.classList.toggle('lnk', key === 'and');
   }
@@ -139,8 +147,9 @@ function showPlatform(key) {
 
   if (fname) fname.textContent = p.f;
   if (fsize) {
-    if (p.status === 'available') {
-      fsize.textContent = `${p.s} · Release Pending Publication`;
+    if (isLive) {
+      const tag = key === 'and' ? 'v2.0.0 (Debug Signed · Key Pending)' : `v${p.version} Latest Stable`;
+      fsize.textContent = `${p.s} · ${tag} · ${p.releaseDate}`;
     } else {
       fsize.textContent = 'Coming Soon — This platform build is not published yet';
     }
@@ -149,13 +158,18 @@ function showPlatform(key) {
   // Download button state
   [fdl, dl].forEach(btn => {
     if (!btn) return;
-    if (key === 'win') {
+    if (isLive) {
       btn.disabled = false;
-      btn.textContent = `⬇ Download for ${p.n}`;
+      btn.textContent = key === 'and' ? `⬇ Download APK (${p.version})` : `⬇ Download for ${p.n}`;
       if (btn.tagName === 'A') {
-        btn.setAttribute('href', '/download.html');
+        btn.setAttribute('href', p.downloadUrl);
       }
-      btn.onclick = () => { window.location.href = '/download.html'; };
+      btn.onclick = (ev) => {
+        if (btn.tagName !== 'A') {
+          ev.preventDefault();
+          window.location.href = p.downloadUrl;
+        }
+      };
     } else {
       btn.disabled = true;
       btn.textContent = `Coming Soon (${p.n})`;
@@ -241,19 +255,35 @@ async function loadLiveReleases() {
     const latest = data.releases[0];
     const badge = $('.badge');
     if (badge) {
-      badge.innerHTML = `<i></i>Version ${latest.version} · RELEASE PENDING PUBLICATION`;
+      badge.innerHTML = `<i></i>Windows v${latest.version} Stable · Android v2.0.0`;
     }
 
-    // Check if files exist for platforms
-    latest.files.forEach(f => {
-      if (f.platform === 'windows' && PLATFORMS.win) {
-        PLATFORMS.win.f = f.filename;
-        PLATFORMS.win.s = formatBytes(f.file_size);
-        PLATFORMS.win.sha256 = f.sha256;
-        PLATFORMS.win.downloadUrl = '/download.html';
-      }
+    // Bind latest published asset per platform
+    const seenWin = false;
+    let foundWin = seenWin;
+    let foundAnd = false;
+    data.releases.forEach(rel => {
+      (rel.files || []).forEach(f => {
+        if (f.platform === 'windows' && !foundWin && PLATFORMS.win) {
+          foundWin = true;
+          PLATFORMS.win.version = rel.version;
+          PLATFORMS.win.f = f.filename;
+          PLATFORMS.win.s = formatBytes(f.file_size);
+          PLATFORMS.win.sha256 = f.sha256_hash || f.sha256;
+          PLATFORMS.win.downloadUrl = f.download_url || ('/api/releases/download/' + f.filename);
+          PLATFORMS.win.status = 'published';
+        }
+        if (f.platform === 'android' && !foundAnd && PLATFORMS.and) {
+          foundAnd = true;
+          PLATFORMS.and.version = rel.version;
+          PLATFORMS.and.f = f.filename;
+          PLATFORMS.and.s = formatBytes(f.file_size);
+          PLATFORMS.and.sha256 = f.sha256_hash || f.sha256;
+          PLATFORMS.and.downloadUrl = f.download_url || ('/api/releases/download/' + f.filename);
+          PLATFORMS.and.status = 'published';
+        }
+      });
     });
-    // Refresh display
     showPlatform(activePlatformKey);
   }
 }

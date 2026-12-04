@@ -39,11 +39,13 @@ def rate_limit(key: str, limit: int = 30, window: int = 60) -> bool:
     return True
 
 
-def authenticate_creator() -> tuple[bool, Optional[str]]:
+def authenticate_creator() -> tuple[bool, int, Optional[str]]:
     """
     Validates that request originates from Canonical Creator.
-    Enforces mandatory CREATOR_DASHBOARD_SECRET configuration policy.
-    Checks Bearer token, session cookie, or Creator secret key.
+    Enforces server-side verification:
+    - Missing/unauthenticated token -> HTTP 401 UNAUTHORIZED
+    - Authenticated ordinary user (Firebase ID token or Adeet session) -> HTTP 403 FORBIDDEN
+    - Never trusts client-supplied role/is_creator/email claims.
     """
     auth_header = request.headers.get("Authorization", "")
     token = ""
@@ -55,29 +57,46 @@ def authenticate_creator() -> tuple[bool, Optional[str]]:
         token = request.headers.get("X-Creator-Token")
 
     if not token:
-        return False, "Missing Creator authentication token."
+        return False, 401, "Missing Creator authentication token."
 
-    # Enforce mandatory server configuration policy: fail closed before any auth fallback
-    configured_secret = os.environ.get("CREATOR_DASHBOARD_SECRET", "").strip()
-    if not configured_secret or len(configured_secret) < 16:
-        return False, "SERVER_MISCONFIGURED: CREATOR_DASHBOARD_SECRET is not configured or too short (minimum 16 characters required)."
-
-    # 1. Primary passkey verification against configured secret
-    if token == configured_secret:
-        return True, None
-
-    # 2. Firebase ID token verification: strictly validates canonical Creator identity
+    # 1. Check Adeet session token first so ordinary logged-in users get explicit 403
     try:
         from core.auth_engine import AuthEngine
         engine = AuthEngine()
-        valid, claims, err = engine.verify_firebase_id_token(token)
-        if valid and claims.get("email") == CANONICAL_CREATOR_EMAIL and claims.get("email_verified"):
-            return True, None
-        return False, "Unauthorized: Identity does not match verified Creator."
+        sess_user = engine.validate_session(token, refresh=False)
+        if sess_user:
+            if (
+                sess_user.get("email") == CANONICAL_CREATOR_EMAIL
+                and sess_user.get("role") == "creator"
+                and bool(sess_user.get("is_creator"))
+            ):
+                return True, 200, None
+            engine.log_auth_event(
+                "release_publish_forbidden",
+                sess_user.get("email"),
+                "forbidden",
+                details="Ordinary user attempted Creator release operation",
+            )
+            return False, 403, "Forbidden: Only the verified Creator (Adeet) can publish or modify releases."
+
+        # 2. Check Firebase ID token: valid Creator -> allow; valid ordinary Firebase user -> HTTP 403
+        valid, claims, _ = engine.verify_firebase_id_token(token)
+        if valid:
+            if claims.get("email") == CANONICAL_CREATOR_EMAIL and claims.get("email_verified"):
+                return True, 200, None
+            return False, 403, "Forbidden: Ordinary user accounts cannot publish or modify Adeet AI releases."
     except Exception:
         pass
 
-    return False, "Invalid or expired Creator credentials."
+    # 3. Primary configured CREATOR_DASHBOARD_SECRET check
+    configured_secret = os.environ.get("CREATOR_DASHBOARD_SECRET", "").strip()
+    if not configured_secret or len(configured_secret) < 16:
+        return False, 500, "SERVER_MISCONFIGURED: CREATOR_DASHBOARD_SECRET is not configured or too short (minimum 16 characters required)."
+
+    if token == configured_secret:
+        return True, 200, None
+
+    return False, 401, "Invalid or expired Creator credentials."
 
 
 # --- PUBLIC UPDATE & DOWNLOAD ENDPOINTS ---
@@ -148,9 +167,13 @@ def download_release_file(filename: str):
     )
 
 
-def _auth_creator_response(err: Optional[str]):
-    status_code = 500 if err and err.startswith("SERVER_MISCONFIGURED") else 401
-    err_code = "SERVER_MISCONFIGURED" if err and err.startswith("SERVER_MISCONFIGURED") else "UNAUTHORIZED"
+def _auth_creator_response(status_code: int, err: Optional[str]):
+    if status_code == 500:
+        err_code = "SERVER_MISCONFIGURED"
+    elif status_code == 403:
+        err_code = "FORBIDDEN"
+    else:
+        err_code = "UNAUTHORIZED"
     return jsonify({"error": err_code, "message": err}), status_code
 
 
@@ -158,18 +181,18 @@ def _auth_creator_response(err: Optional[str]):
 
 @api.route("/creator/dashboard/stats", methods=["GET"])
 def creator_stats():
-    ok, err = authenticate_creator()
+    ok, code, err = authenticate_creator()
     if not ok:
-        return _auth_creator_response(err)
+        return _auth_creator_response(code, err)
     stats = db.get_dashboard_stats()
     return jsonify({"status": "success", "stats": stats}), 200
 
 
 @api.route("/creator/releases", methods=["POST"])
 def creator_create_draft():
-    ok, err = authenticate_creator()
+    ok, code, err = authenticate_creator()
     if not ok:
-        return _auth_creator_response(err)
+        return _auth_creator_response(code, err)
 
     data = request.json or {}
     version = data.get("version", "").strip()
@@ -190,9 +213,9 @@ def creator_create_draft():
 
 @api.route("/creator/releases/upload", methods=["POST"])
 def creator_upload_binary():
-    ok, err = authenticate_creator()
+    ok, code, err = authenticate_creator()
     if not ok:
-        return _auth_creator_response(err)
+        return _auth_creator_response(code, err)
 
     if "file" not in request.files:
         return jsonify({"error": "MISSING_FILE", "message": "No file stream provided in upload."}), 400
@@ -240,9 +263,9 @@ def creator_upload_binary():
 
 @api.route("/creator/releases/<int:release_id>/publish", methods=["POST"])
 def creator_publish(release_id: int):
-    ok, err = authenticate_creator()
+    ok, code, err = authenticate_creator()
     if not ok:
-        return _auth_creator_response(err)
+        return _auth_creator_response(code, err)
 
     success, msg = db.publish_release(release_id, CANONICAL_CREATOR_ID)
     if not success:
@@ -253,9 +276,9 @@ def creator_publish(release_id: int):
 
 @api.route("/creator/releases/<int:release_id>/withdraw", methods=["POST"])
 def creator_withdraw(release_id: int):
-    ok, err = authenticate_creator()
+    ok, code, err = authenticate_creator()
     if not ok:
-        return _auth_creator_response(err)
+        return _auth_creator_response(code, err)
 
     success, msg = db.withdraw_release(release_id, CANONICAL_CREATOR_ID)
     if not success:

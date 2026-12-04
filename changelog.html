@@ -37,12 +37,30 @@
 
   <div style="max-width:800px; margin:0 auto 60px">
     
+    <!-- v2.0.1 -->
+    <div class="box panel" style="margin-bottom:28px">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px">
+        <div style="display:flex; align-items:center; gap:10px">
+          <span style="font-size:22px; font-weight:600">Version 2.0.1</span>
+          <span class="tag-badge latest">LATEST STABLE (WINDOWS)</span>
+        </div>
+        <small style="color:var(--muted)">Released December 4, 2026</small>
+      </div>
+
+      <h4 style="margin:14px 0 8px; font-size:15px; color:var(--text)">Windows Desktop — API Reliability, Clock Accuracy, Neural Voice &amp; Release Security</h4>
+      <ul style="color:var(--muted); font-size:14px; padding-left:20px; line-height:1.7; margin:0">
+        <li><b>API &amp; Gemini 404 Fixes:</b> Resolved deprecated model 404 errors, guarded API keys against masked overwrites, and added bounded transient retry with live recovery.</li>
+        <li><b>Canonical Identity &amp; Timezone-Aware Clock:</b> Corrected Creator identity responses and grounded live/offline date &amp; time in exact local timezone + UTC clock.</li>
+        <li><b>Neural Voice &amp; Auto-Playback Default:</b> Enabled Automatic Voice Playback ON by default with low-latency chunk streaming, Pause/Resume/Stop controls, and SAPI fallback.</li>
+        <li><b>Creator-Only Release Security:</b> Locked release publishing and repository mutation endpoints strictly to verified server-side Creator authorization (HTTP 403).</li>
+      </ul>
+    </div>
+
     <!-- v2.0.0 -->
     <div class="box panel" style="margin-bottom:28px">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px">
         <div style="display:flex; align-items:center; gap:10px">
           <span style="font-size:22px; font-weight:600">Version 2.0.0</span>
-          <span class="tag-badge latest">CURRENT STABLE</span>
         </div>
         <small style="color:var(--muted)">Released December 4, 2026</small>
       </div>

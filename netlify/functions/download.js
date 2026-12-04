@@ -8,6 +8,14 @@ const GITHUB_REPO_NAME = "Adeet-AI";
 const FETCH_TIMEOUT_MS = 3500;
 
 const ASSETS = {
+  "Adeet-AI-Setup-v2.0.1.exe": {
+    tag: "v2.0.1",
+    version: "2.0.1",
+    platform: "windows",
+    arch: "x64",
+    sha256: "9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f",
+    size: 255022902
+  },
   "Adeet-AI-Setup-v2.0.0.exe": {
     tag: "v2.0.0",
     version: "2.0.0",

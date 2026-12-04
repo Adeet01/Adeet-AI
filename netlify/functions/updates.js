@@ -6,6 +6,26 @@
 // In production, syncs with Supabase, PlanetScale, Turso, or Netlify Blobs
 const PUBLISHED_RELEASES = [
   {
+    id: 3,
+    version: "2.0.1",
+    title: "Adeet AI Windows Desktop Release v2.0.1",
+    release_notes: "Verified Windows x64 release with API reliability & 404 model fixes, masked-key protection, canonical Creator identity & timezone-aware clock, low-latency streaming neural voice (auto-playback ON by default), and Creator-only release security.",
+    is_mandatory: false,
+    min_supported_version: "1.0.0",
+    published_at: "2026-12-04T15:16:00Z",
+    status: "published",
+    files: [
+      {
+        platform: "windows",
+        arch: "x64",
+        filename: "Adeet-AI-Setup-v2.0.1.exe",
+        file_size: 255022902,
+        sha256_hash: "9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f",
+        download_url: "/api/releases/download/Adeet-AI-Setup-v2.0.1.exe"
+      }
+    ]
+  },
+  {
     id: 2,
     version: "2.0.0",
     title: "Adeet AI Windows & Android Release",
