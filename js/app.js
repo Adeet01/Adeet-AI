@@ -42,8 +42,8 @@ const PLATFORMS = {
     key: 'windows',
     n: 'Windows',
     icon: '⊞',
-    f: 'Adeet-AI-Setup.exe',
-    s: '23 MB',
+    f: 'Adeet-AI-Setup-v2.0.0.exe',
+    s: '243.2 MB',
     cmd: 'winget install AdeetAI.AdeetAI',
     arch: 'x64 (64-bit Intel / AMD)',
     req: ['Windows 10 or 11 (64-bit)', '4 GB RAM minimum', 'Intel / AMD x64 Processor', '1 GB Free Disk Space'],
@@ -53,9 +53,9 @@ const PLATFORMS = {
       'Adeet AI will install for your user account without requiring administrator rights.',
       'Launch Adeet AI directly from your Desktop or Start Menu.'
     ],
-    status: 'pending',
-    downloadUrl: '/download.html',
-    sha256: '240d1cb0d0abb037ac93afa33b773697154154b2c07b30ac0bd2693ba3479d1c'
+    status: 'published',
+    downloadUrl: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.0/Adeet-AI-Setup-v2.0.0.exe',
+    sha256: '1b94f426852cfc085b1241320ab6821a279c9320ad212a9281a16b21e005f68d'
   },
   mac: {
     key: 'macos',
@@ -80,20 +80,20 @@ const PLATFORMS = {
     key: 'android',
     n: 'Android',
     icon: '🤖',
-    f: 'Adeet-AI-Android.apk',
-    s: 'Coming Soon',
-    cmd: 'https://play.google.com/store/apps/details?id=ai.adeet.assistant',
-    arch: 'ARM64-v8a',
-    req: ['Android 8.0 (Oreo) or later', '3 GB RAM', 'ARM64 Mobile Processor'],
+    f: 'Adeet-AI-Android-v2.0.0.apk',
+    s: '2.76 MB',
+    cmd: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.0/Adeet-AI-Android-v2.0.0.apk',
+    arch: 'Android 7.0+ (API 24+)',
+    req: ['Android 7.0 (Nougat) or later', '2 GB RAM', 'ARM64 / ARMv7 / x86_64'],
     steps: [
-      'Android APK build is currently in private packaging testing.',
-      'Download the official .apk once published by the Creator.',
-      'Allow installation from this source if prompted by Android Package Installer.',
-      'Open Adeet AI and sign in with your account.'
+      'Download Adeet-AI-Android-v2.0.0.apk directly from GitHub Releases.',
+      'Allow installation from this source when prompted by Android Package Installer.',
+      'Grant microphone permission when using Click-to-Talk or Voice Chat.',
+      'Sign in or configure your AI provider in Settings.'
     ],
-    status: 'coming_soon',
-    downloadUrl: null,
-    sha256: null
+    status: 'published',
+    downloadUrl: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.0/Adeet-AI-Android-v2.0.0.apk',
+    sha256: '2f056f75644f3e07f08d908cd038300156ea57b57473e8cf543b225a4a43ec37'
   }
 };
 

@@ -6,6 +6,34 @@
 // In production, syncs with Supabase, PlanetScale, Turso, or Netlify Blobs
 const PUBLISHED_RELEASES = [
   {
+    id: 2,
+    version: "2.0.0",
+    title: "Adeet AI Windows & Android Release",
+    release_notes: "Windows x64 installer with independent AI virtual cursor, streaming neural TTS + offline SAPI WAV fallback, stoppable mic + Whisper STT, plus clean ChatGPT-style Android APK.",
+    is_mandatory: false,
+    min_supported_version: "1.0.0",
+    published_at: "2026-12-04T12:25:00Z",
+    status: "published",
+    files: [
+      {
+        platform: "windows",
+        arch: "x64",
+        filename: "Adeet-AI-Setup-v2.0.0.exe",
+        file_size: 255035417,
+        sha256_hash: "1b94f426852cfc085b1241320ab6821a279c9320ad212a9281a16b21e005f68d",
+        download_url: "/api/releases/download/Adeet-AI-Setup-v2.0.0.exe"
+      },
+      {
+        platform: "android",
+        arch: "universal",
+        filename: "Adeet-AI-Android-v2.0.0.apk",
+        file_size: 2889534,
+        sha256_hash: "2f056f75644f3e07f08d908cd038300156ea57b57473e8cf543b225a4a43ec37",
+        download_url: "/api/releases/download/Adeet-AI-Android-v2.0.0.apk"
+      }
+    ]
+  },
+  {
     id: 1,
     version: "1.0.0",
     title: "Adeet AI Initial Release",
