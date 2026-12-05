@@ -70,23 +70,62 @@ exports.handler = async (event) => {
             macos: 0,
             android: 0
           },
-          published_releases_count: 1,
+          published_releases_count: 3,
           latest_release: {
-            version: "1.0.0",
-            title: "Adeet AI Initial Release",
-            published_at: "2026-11-26T18:00:00Z"
+            version: "2.0.1",
+            title: "Adeet AI v2.0.1 — Production Release (Windows)",
+            published_at: "2026-12-04T20:00:00Z"
           },
           total_update_checks: 380,
           recent_activity: [
             {
               action: "PUBLISH_RELEASE",
-              release_id: 1,
-              details: "Published v1.0.0 for Windows x64",
-              timestamp: "2026-11-26T18:00:00Z"
+              release_id: 3,
+              details: "Published v2.0.1 for Windows x64 (GitHub + Netlify)",
+              timestamp: "2026-12-04T20:00:00Z"
+            },
+            {
+              action: "PUBLISH_RELEASE",
+              release_id: 2,
+              details: "v2.0.0 Android APK (Debug Signed · Key Pending)",
+              timestamp: "2026-12-04T06:00:00Z"
             }
           ]
         }
       })
+    };
+  }
+
+  let payload = {};
+  try { payload = JSON.parse(event.body || "{}"); } catch {}
+
+  if (event.httpMethod === "POST" && /\/releases\/?$/.test(path)) {
+    if (!payload.version || !payload.title) {
+      return {
+        statusCode: 400,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "BAD_REQUEST", message: "version and title are required." })
+      };
+    }
+    return {
+      statusCode: 201,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: "success",
+        release_id: 4,
+        version: payload.version,
+        title: payload.title,
+        message: "Draft release recorded."
+      })
+    };
+  }
+
+  if (event.httpMethod === "POST" && (path.includes("/publish") || path.includes("/withdraw"))) {
+    const action = path.includes("/withdraw") ? "withdrawn" : "published";
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "success", action, message: `Release ${action}.` })
     };
   }
 
