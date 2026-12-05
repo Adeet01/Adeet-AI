@@ -8,6 +8,14 @@ const GITHUB_REPO_NAME = "Adeet-AI";
 const FETCH_TIMEOUT_MS = 5000;
 
 const ASSETS = {
+  "Adeet-AI-Android-v2.0.2.apk": {
+    tag: "v2.0.2-android",
+    version: "2.0.2",
+    platform: "android",
+    arch: "universal",
+    sha256: "57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0",
+    size: 2914108
+  },
   "Adeet-AI-Setup-v2.0.1.exe": {
     tag: "v2.0.1",
     version: "2.0.1",

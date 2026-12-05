@@ -85,22 +85,22 @@ const PLATFORMS = {
     key: 'android',
     n: 'Android',
     icon: '🤖',
-    version: '2.0.0',
-    releaseDate: 'Dec 4, 2026',
-    f: 'Adeet-AI-Android-v2.0.0.apk',
-    s: '2.76 MB',
-    cmd: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.0/Adeet-AI-Android-v2.0.0.apk',
+    version: '2.0.2',
+    releaseDate: 'Dec 5, 2026',
+    f: 'Adeet-AI-Android-v2.0.2.apk',
+    s: '2.78 MB',
+    cmd: 'https://github.com/Adeet01/Adeet-AI/releases/download/v2.0.2-android/Adeet-AI-Android-v2.0.2.apk',
     arch: 'Android 7.0+ (API 24+)',
     req: ['Android 7.0 (Nougat) or later', '2 GB RAM', 'ARM64 / ARMv7 / x86_64'],
     steps: [
-      'Download Adeet-AI-Android-v2.0.0.apk (note: currently debug-signed; production keystore update pending).',
+      'Download Adeet-AI-Android-v2.0.2.apk (production-signed release).',
       'Allow installation from this source when prompted by Android Package Installer.',
       'Grant microphone permission when using Click-to-Talk or Voice Chat.',
       'Create an account or sign in to start chatting.'
     ],
     status: 'published',
-    downloadUrl: '/api/releases/download/Adeet-AI-Android-v2.0.0.apk',
-    sha256: '2f056f75644f3e07f08d908cd038300156ea57b57473e8cf543b225a4a43ec37'
+    downloadUrl: '/api/releases/download/Adeet-AI-Android-v2.0.2.apk',
+    sha256: '57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0'
   }
 };
 
@@ -149,7 +149,7 @@ function showPlatform(key) {
   if (fname) fname.textContent = p.f;
   if (fsize) {
     if (isLive) {
-      const tag = key === 'and' ? 'v2.0.0 (Debug Signed · Key Pending)' : `v${p.version} Latest Stable`;
+      const tag = key === 'and' ? `v${p.version} Production Signed` : `v${p.version} Latest Stable`;
       fsize.textContent = `${p.s} · ${tag} · ${p.releaseDate}`;
     } else {
       fsize.textContent = 'Coming Soon — This platform build is not published yet';
@@ -257,7 +257,7 @@ async function loadLiveReleases() {
     const latest = data.releases[0];
     const badge = $('.badge');
     if (badge) {
-      badge.innerHTML = `<i></i>Windows v${latest.version} Stable · Android v2.0.0`;
+      badge.innerHTML = `<i></i>Windows v${latest.version} Stable · Android v2.0.2`;
     }
 
     // Bind latest published asset per platform

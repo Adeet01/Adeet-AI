@@ -26,6 +26,26 @@ const PUBLISHED_RELEASES = [
     ]
   },
   {
+    id: 4,
+    version: "2.0.2",
+    title: "Adeet AI Android Production Release v2.0.2",
+    release_notes: "Production-signed Android APK (versionCode 3, alias adeetai) with home screen 7-mode Change Mode switcher, updated Grok Abuse Mode & Grok Savage Mode custom Adeet AI personalities, ChatGPT-like UI, Markdown rendering, and neural voice playback.",
+    is_mandatory: false,
+    min_supported_version: "2.0.0",
+    published_at: "2026-12-05T13:48:00Z",
+    status: "published",
+    files: [
+      {
+        platform: "android",
+        arch: "universal",
+        filename: "Adeet-AI-Android-v2.0.2.apk",
+        file_size: 2914108,
+        sha256_hash: "57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0",
+        download_url: "/api/releases/download/Adeet-AI-Android-v2.0.2.apk"
+      }
+    ]
+  },
+  {
     id: 2,
     version: "2.0.0",
     title: "Adeet AI Windows & Android Release",
