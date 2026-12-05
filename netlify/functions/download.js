@@ -130,9 +130,31 @@ exports.handler = async (event) => {
   }
 
   if (assetAvailable) {
+    const releasePageUrl = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases/tag/${safeTag}`;
+    if (isJson) {
+      return {
+        statusCode: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "no-store"
+        },
+        body: JSON.stringify({
+          status: "ready",
+          filename: safeFilename,
+          version: asset.version,
+          platform: asset.platform,
+          arch: asset.arch,
+          sha256: asset.sha256,
+          file_size: asset.size,
+          download_url: targetUrl,
+          release_url: releasePageUrl
+        })
+      };
+    }
     return {
       statusCode: 302,
-      headers: { Location: targetUrl, "Cache-Control": "public, max-age=300" }
+      headers: { Location: targetUrl, "Cache-Control": "public, max-age=60" }
     };
   }
 

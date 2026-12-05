@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initPlatformTabs();
   initInstallerDemo();
+  bindStaticDownloadLinks();
   loadLiveReleases();
 });
 
@@ -160,23 +161,24 @@ function showPlatform(key) {
     if (!btn) return;
     if (isLive) {
       btn.disabled = false;
+      btn.removeAttribute('aria-disabled');
       btn.textContent = key === 'and' ? `⬇ Download APK (${p.version})` : `⬇ Download for ${p.n}`;
       if (btn.tagName === 'A') {
         btn.setAttribute('href', p.downloadUrl);
       }
-      btn.onclick = (ev) => {
-        if (btn.tagName !== 'A') {
-          ev.preventDefault();
-          window.location.href = p.downloadUrl;
-        }
-      };
+      btn.dataset.originalLabel = btn.textContent;
+      btn.onclick = (ev) => handleVerifiedDownloadClick(ev, btn, p.downloadUrl, p.f, p);
     } else {
       btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
       btn.textContent = `Coming Soon (${p.n})`;
       if (btn.tagName === 'A') {
         btn.removeAttribute('href');
       }
-      btn.onclick = () => alert(`The native build for ${p.n} is currently in development and will be published via the Creator Dashboard soon.`);
+      btn.onclick = (ev) => {
+        ev.preventDefault();
+        alert(`The native build for ${p.n} is currently in development and will be published via the Creator Dashboard soon.`);
+      };
     }
   });
 
@@ -330,12 +332,12 @@ function finishInstaller() {
   const inst = $('#inst');
   const again = $('#again');
 
-  if (wt) wt.textContent = 'Adeet AI is ready';
-  if (ws) ws.textContent = 'Installed successfully. Launch the app from your Start Menu or Desktop.';
+  if (wt) wt.textContent = 'Setup preview complete';
+  if (ws) ws.textContent = 'Interactive preview finished. Use the Download button above to download Adeet-AI-Setup-v2.0.1.exe for Windows.';
   if (spd) spd.textContent = '';
   if (inst) {
     inst.disabled = false;
-    inst.textContent = 'Launch Adeet AI';
+    inst.textContent = 'Download Windows Installer';
     inst.dataset.ready = '1';
   }
   if (again) again.hidden = false;
@@ -391,15 +393,160 @@ function initInstallerDemo() {
   const inst = $('#inst');
   const again = $('#again');
   if (inst) {
-    inst.onclick = () => {
+    inst.onclick = (ev) => {
       if (inst.dataset.ready) {
-        alert('Adeet AI executable is ready! Launch it from your system application menu or run AdeetAI.exe.');
+        const dlBtn = $('#dl') || $('#fdl');
+        if (dlBtn) dlBtn.click();
       } else {
         startInstallerDemo();
       }
     };
   }
   if (again) again.onclick = resetInstallerDemo;
+}
+
+const activeDownloads = new Map();
+
+function ensureDownloadBanner() {
+  let banner = $('#adeet-dl-banner');
+  if (banner) return banner;
+  banner = document.createElement('div');
+  banner.id = 'adeet-dl-banner';
+  banner.className = 'dl-status';
+  banner.hidden = true;
+  document.body.appendChild(banner);
+  return banner;
+}
+
+function showDownloadBanner(kind, message, options = {}) {
+  const banner = ensureDownloadBanner();
+  banner.className = `dl-status ${kind}`;
+  banner.innerHTML = '';
+
+  const text = document.createElement('span');
+  text.textContent = message;
+  banner.appendChild(text);
+
+  if (options.retryFn) {
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.className = 'pill dl-action';
+    retryBtn.textContent = 'Retry';
+    retryBtn.onclick = options.retryFn;
+    banner.appendChild(retryBtn);
+  }
+
+  if (options.fallbackUrl) {
+    const ext = document.createElement('a');
+    ext.href = options.fallbackUrl;
+    ext.target = '_blank';
+    ext.rel = 'noopener noreferrer';
+    ext.className = 'pill dl-action';
+    ext.textContent = 'GitHub Release';
+    banner.appendChild(ext);
+  }
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'dl-close';
+  closeBtn.setAttribute('aria-label', 'Dismiss notice');
+  closeBtn.textContent = '×';
+  closeBtn.onclick = () => { banner.hidden = true; };
+  banner.appendChild(closeBtn);
+  banner.hidden = false;
+}
+
+async function handleVerifiedDownloadClick(ev, btn, downloadPath, filename, metaObj = null) {
+  if (ev) ev.preventDefault();
+  if (!downloadPath) return;
+
+  const lockKey = downloadPath;
+  const now = Date.now();
+  const prev = activeDownloads.get(lockKey);
+  if (prev && now - prev < 4500) {
+    return;
+  }
+  activeDownloads.set(lockKey, now);
+
+  if (!btn.dataset.originalLabel) {
+    btn.dataset.originalLabel = btn.textContent.trim();
+  }
+  const origLabel = btn.dataset.originalLabel;
+  btn.dataset.dlBusy = '1';
+  btn.textContent = 'Checking release…';
+  showDownloadBanner('info', `Verifying ${filename || 'installer'} availability…`);
+
+  const preflightUrl = downloadPath.includes('?') ? `${downloadPath}&format=json` : `${downloadPath}?format=json`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(preflightUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        detail = errJson.message || errJson.error || detail;
+      } catch {}
+      throw new Error(detail);
+    }
+
+    const info = await res.json();
+    if (!info || info.status !== 'ready' || !info.download_url) {
+      throw new Error((info && info.message) || 'Release asset is not ready yet.');
+    }
+
+    btn.textContent = 'Starting download…';
+    const sizeText = info.file_size ? formatBytes(info.file_size) : (metaObj && metaObj.s) || '';
+    showDownloadBanner(
+      'ok',
+      `Download started in browser: ${info.filename || filename} (${sizeText}) · SHA-256 starts ${(info.sha256 || '').slice(0, 12)}…`,
+      { fallbackUrl: info.release_url }
+    );
+
+    const a = document.createElement('a');
+    a.href = downloadPath;
+    if (info.filename || filename) a.download = info.filename || filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => {
+      delete btn.dataset.dlBusy;
+      btn.textContent = origLabel;
+    }, 3000);
+  } catch (err) {
+    clearTimeout(timer);
+    activeDownloads.delete(lockKey);
+    delete btn.dataset.dlBusy;
+    btn.textContent = origLabel;
+    const msg = err && err.name === 'AbortError'
+      ? 'Release check timed out. Check your connection and retry.'
+      : `Download check failed: ${err && err.message ? err.message : 'Network error'}`;
+    showDownloadBanner('err', msg, {
+      retryFn: () => handleVerifiedDownloadClick(null, btn, downloadPath, filename, metaObj),
+      fallbackUrl: 'https://github.com/Adeet01/Adeet-AI/releases/tag/v2.0.1'
+    });
+  }
+}
+
+function bindStaticDownloadLinks() {
+  $$('a[href*="/api/releases/download/"]').forEach(link => {
+    if (link.id === 'dl' || link.id === 'fdl') return;
+    const href = link.getAttribute('href');
+    if (!href) return;
+    const fname = href.split('/').filter(Boolean).pop().split('?')[0];
+    link.dataset.originalLabel = link.textContent.trim();
+    link.onclick = (ev) => handleVerifiedDownloadClick(ev, link, href, fname);
+  });
 }
 
 function formatBytes(bytes) {
