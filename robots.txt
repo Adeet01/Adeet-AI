@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /.netlify/
+Disallow: /creator
+Disallow: /creator.html
+Disallow: /Install%20Adeet%20AI.html
+
+Sitemap: https://adeet-ai-official.netlify.app/sitemap.xml
