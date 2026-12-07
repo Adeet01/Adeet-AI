@@ -1,262 +1,268 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="gold">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Creator Dashboard — Adeet AI</title>
 <meta name="robots" content="noindex, nofollow">
+<script>(function(){try{var t=localStorage.getItem('adeet_theme');document.documentElement.dataset.theme=(t==='dark')?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<noscript><style>.rv,.ul.rv li,.lead.rv{opacity:1;transform:none;filter:none}</style></noscript>
 </head>
 <body>
-<header class="nav-wrap">
-  <nav class="x nav" aria-label="Primary navigation">
-    <a href="index.html" class="lg"><span class="logo" aria-hidden="true"><i></i></span>Adeet AI</a>
-    <ul class="nav-links">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="download.html">Download</a></li>
-      <li><a href="features.html">Features</a></li>
-      <li><a href="version-history.html">Versions</a></li>
-      <li><a href="changelog.html">Changelog</a></li>
-      <li><a href="requirements.html">Requirements</a></li>
-      <li><a href="contact.html">Contact</a></li>
-      <li><a href="creator.html" class="active" style="color:var(--accent); font-weight:600">Creator</a></li>
-    </ul>
-    <div class="nav-actions">
-      <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Golden</span></button>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden;pointer-events:none;left:0;top:0"><defs><symbol id="lg" viewBox="0 0 48 48"><defs><clipPath id="lc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#lc)"><rect width="48" height="48" fill="#efe6d6"/><polygon points="52,0 52,52 0,52" fill="#d4704d"/></g><polygon points="22.4,9.2 25,9.2 18.2,37.6 15.2,37.6" fill="#231f1a"/><polygon points="25,9.2 26.4,9.2 37.2,37.6 32.2,37.6" fill="#231f1a"/><rect x="13.6" y="37" width="6.2" height=".8" fill="#231f1a"/><rect x="31.4" y="37" width="6.6" height=".8" fill="#231f1a"/><rect x="19.2" y="27.6" width="12.4" height="1.5" fill="#231f1a"/></symbol></defs></svg>
+<i id="prog" aria-hidden="true"></i>
+<div id="bgb" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header style="position:sticky;top:0;z-index:30">
+  <nav class="site-nav" aria-label="Primary navigation">
+    <div class="w">
+      <a class="brand" href="index.html"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+      <div class="links" id="links">
+        <a href="index.html">Home</a>
+        <a href="download.html">Download</a>
+        <a href="features.html">Features</a>
+        <a href="version-history.html">Versions</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="requirements.html">Requirements</a>
+        <a href="contact.html">Contact</a>
+        <a href="creator.html" class="active nav-creator">Creator</a>
+      </div>
+      <div class="nav-controls">
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle color theme" aria-pressed="false">
+          <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+          <span id="themeLabel">Light</span>
+        </button>
+        <a class="cta" href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe">Download</a>
+        <button type="button" class="burger" id="bg" aria-label="Menu" aria-expanded="false" aria-controls="links">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 15h16"/></svg>
+        </button>
+      </div>
     </div>
   </nav>
 </header>
 
-<main class="x" style="padding-top:40px">
-  
-  <!-- Creator Login Gate -->
-  <section id="creator-login-section" style="max-width:480px; margin:40px auto 80px">
-    <div class="box panel">
-      <div style="text-align:center; margin-bottom:24px">
-        <div class="logo" style="margin:0 auto 14px; width:44px; height:44px"><i style="width:16px; height:16px"></i></div>
-        <h2 style="margin:0 0 6px; font-size:22px; font-weight:600">Creator Authorization</h2>
-        <p style="color:var(--muted); font-size:13.5px; margin:0">Restricted portal for Adeet — Creator. Only verified Creator credentials can publish or manage releases.</p>
-      </div>
-
-      <form id="creator-auth-form">
-        <div class="form-group">
-          <label class="form-label">Creator Email</label>
-          <input type="email" id="auth-email" class="form-input" required placeholder="Creator email">
-          <small style="color:var(--muted); font-size:11.5px">Canonical Creator account</small>
+<main style="padding-top:40px">
+  <div class="w">
+    <!-- Creator Login Gate -->
+    <section id="creator-login-section" style="max-width:480px; margin:20px auto 64px; padding:0">
+      <div class="card">
+        <div style="text-align:center; margin-bottom:24px">
+          <svg class="lg" viewBox="0 0 48 48" style="width:48px;height:48px;margin:0 auto 14px" aria-hidden="true"><use href="#lg"/></svg>
+          <h2 style="font:500 26px var(--serif); margin:0 0 6px">Creator Authorization</h2>
+          <p style="font-size:14px">Restricted portal for Adeet — Creator. Only verified Creator credentials can publish or manage releases.</p>
         </div>
-        <div class="form-group">
-          <label class="form-label">Creator Passkey / Secret Token</label>
-          <input type="password" id="auth-secret" class="form-input" required placeholder="Enter Creator session passkey">
-        </div>
-        <button type="submit" class="go" style="width:100%; margin-top:10px">Sign In to Creator Dashboard</button>
-      </form>
-    </div>
-  </section>
 
-  <!-- Protected Dashboard -->
-  <section id="creator-dashboard-section" hidden style="margin-bottom:80px">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:30px">
-      <div>
-        <div style="display:flex; align-items:center; gap:10px">
-          <h1 style="font-size:28px; font-weight:600; margin:0">Creator / Owner Dashboard</h1>
-          <span class="tag-badge latest">AUTHENTICATED CREATOR</span>
-        </div>
-        <p style="color:var(--muted); font-size:14px; margin:4px 0 0">Logged in as <b>Adeet — Creator</b></p>
-      </div>
-      <div>
-        <button id="creator-logout" class="pill" style="border-color:var(--err); color:var(--err)">Sign Out</button>
-      </div>
-    </div>
-
-    <!-- Stats Grid -->
-    <div class="stat-grid">
-      <div class="stat-card">
-        <small>Total Client Downloads</small>
-        <b id="stat-total-dl">0</b>
-      </div>
-      <div class="stat-card">
-        <small>Windows x64 Downloads</small>
-        <b id="stat-win-dl">0</b>
-      </div>
-      <div class="stat-card">
-        <small>macOS Downloads</small>
-        <b id="stat-mac-dl">0</b>
-      </div>
-      <div class="stat-card">
-        <small>Published Releases</small>
-        <b id="stat-rel-count">0</b>
-      </div>
-    </div>
-
-    <!-- Management Panels Grid -->
-    <div class="grid-2" style="margin-bottom:36px">
-      
-      <!-- 1. Create New Release -->
-      <div class="box panel">
-        <h3 style="margin:0 0 16px; font-size:18px; font-weight:500">1. Draft New Release</h3>
-        <form id="new-release-form">
+        <form id="creator-auth-form">
           <div class="form-group">
-            <label class="form-label">Version String (Semver)</label>
-            <input type="text" id="rel-version" class="form-input" required placeholder="e.g. 1.0.1">
+            <label class="form-label" for="auth-email">Creator Email</label>
+            <input type="email" id="auth-email" class="form-input" required placeholder="Creator email">
+            <small style="color:var(--mute); font-size:12px">Canonical Creator account</small>
           </div>
           <div class="form-group">
-            <label class="form-label">Release Title</label>
-            <input type="text" id="rel-title" class="form-input" required placeholder="e.g. Security & Performance Update">
+            <label class="form-label" for="auth-secret">Creator Passkey / Secret Token</label>
+            <input type="password" id="auth-secret" class="form-input" required placeholder="Enter Creator session passkey">
           </div>
-          <div class="form-group">
-            <label class="form-label">Release Notes</label>
-            <textarea id="rel-notes" class="form-textarea" rows="3" required placeholder="Summary of changes, security patches, and capabilities..."></textarea>
-          </div>
-          <div class="grid-form-2">
-            <div class="form-group">
-              <label class="form-label">Min. Supported Version</label>
-              <input type="text" id="rel-min-version" class="form-input" value="1.0.0">
-            </div>
-            <div class="form-group" style="display:flex; align-items:center; gap:8px; padding-top:28px">
-              <input type="checkbox" id="rel-mandatory">
-              <label for="rel-mandatory" style="font-size:13.5px; cursor:pointer">Mandatory Update</label>
-            </div>
-          </div>
-          <button type="submit" class="go" style="width:100%">Create Draft Release</button>
+          <button type="submit" class="go" style="margin-top:10px">Sign In to Creator Dashboard</button>
         </form>
       </div>
+    </section>
 
-      <!-- 2. Upload Application Binary -->
-      <div class="box panel">
-        <h3 style="margin:0 0 16px; font-size:18px; font-weight:500">2. Upload & Validate Binary</h3>
-        
-        <div class="grid-form-2" style="margin-bottom:14px">
-          <div>
-            <label class="form-label">Target Release</label>
-            <select id="upload-release-id" class="form-select">
-              <option value="1">v1.0.0 — Initial Release</option>
+    <!-- Protected Dashboard -->
+    <section id="creator-dashboard-section" hidden style="padding:0 0 64px">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:28px">
+        <div>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px">
+            <h1 style="font:500 clamp(26px,4vw,38px)/1.1 var(--serif); margin:0">Creator / Owner Dashboard</h1>
+            <span class="tag-badge latest">AUTHENTICATED CREATOR</span>
+          </div>
+          <p style="color:var(--mute); font-size:14px; margin:6px 0 0">Logged in as <b>Adeet — Creator</b></p>
+        </div>
+        <button type="button" id="creator-logout" class="pill" style="border-color:var(--err); color:var(--err)">Sign Out</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <small>Total Client Downloads</small>
+          <b id="stat-total-dl">0</b>
+        </div>
+        <div class="stat-card">
+          <small>Windows x64 Downloads</small>
+          <b id="stat-win-dl">0</b>
+        </div>
+        <div class="stat-card">
+          <small>macOS Downloads</small>
+          <b id="stat-mac-dl">0</b>
+        </div>
+        <div class="stat-card">
+          <small>Published Releases</small>
+          <b id="stat-rel-count">0</b>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:32px">
+        <div class="card">
+          <h3 style="margin:0 0 16px">1. Draft New Release</h3>
+          <form id="new-release-form">
+            <div class="form-group">
+              <label class="form-label" for="rel-version">Version String (Semver)</label>
+              <input type="text" id="rel-version" class="form-input" required placeholder="e.g. 2.0.3">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="rel-title">Release Title</label>
+              <input type="text" id="rel-title" class="form-input" required placeholder="e.g. Security & Performance Update">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="rel-notes">Release Notes</label>
+              <textarea id="rel-notes" class="form-textarea" rows="3" required placeholder="Summary of changes, security patches, and capabilities..."></textarea>
+            </div>
+            <div class="grid-form-2">
+              <div class="form-group">
+                <label class="form-label" for="rel-min-version">Min. Supported Version</label>
+                <input type="text" id="rel-min-version" class="form-input" value="1.0.0">
+              </div>
+              <div class="form-group" style="display:flex; align-items:center; gap:8px; padding-top:26px">
+                <input type="checkbox" id="rel-mandatory">
+                <label for="rel-mandatory" style="font-size:13.5px; cursor:pointer">Mandatory Update</label>
+              </div>
+            </div>
+            <button type="submit" class="go">Create Draft Release</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 16px">2. Upload &amp; Validate Binary</h3>
+          <div class="grid-form-2" style="margin-bottom:14px">
+            <div>
+              <label class="form-label" for="upload-release-id">Target Release</label>
+              <select id="upload-release-id" class="form-select">
+                <option value="1">v1.0.0 — Initial Release</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="upload-platform">Platform</label>
+              <select id="upload-platform" class="form-select">
+                <option value="windows">Windows (.exe)</option>
+                <option value="macos">macOS (.dmg / .pkg)</option>
+                <option value="android">Android (.apk)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="upload-arch">Target Architecture</label>
+            <select id="upload-arch" class="form-select">
+              <option value="x64">x64 (64-bit)</option>
+              <option value="arm64">ARM64</option>
+              <option value="universal">Universal</option>
             </select>
           </div>
-          <div>
-            <label class="form-label">Platform</label>
-            <select id="upload-platform" class="form-select">
-              <option value="windows">Windows (.exe)</option>
-              <option value="macos">macOS (.dmg / .pkg)</option>
-              <option value="android">Android (.apk)</option>
-            </select>
+
+          <div class="dropzone" id="binary-dropzone">
+            <div style="font-size:30px; margin-bottom:8px">📦</div>
+            <p id="selected-file-name" style="margin:0; font-size:13.5px; color:var(--ink)">Drop application binary here, or click to browse</p>
+            <small style="color:var(--mute); display:block; margin-top:4px">Accepts .exe, .msi, .dmg, .pkg, .apk up to 500 MB</small>
+            <input type="file" id="binary-file-input" hidden accept=".exe,.msi,.dmg,.pkg,.apk">
           </div>
-        </div>
 
-        <div class="form-group">
-          <label class="form-label">Target Architecture</label>
-          <select id="upload-arch" class="form-select">
-            <option value="x64">x64 (64-bit)</option>
-            <option value="arm64">ARM64</option>
-            <option value="universal">Universal</option>
-          </select>
-        </div>
+          <div id="upload-progress-wrap" hidden style="margin-top:14px">
+            <div class="bar"><b id="upload-progress-fill" style="width:0%"></b></div>
+            <div class="pct-row"><span class="pct" id="upload-progress-pct">0%</span></div>
+          </div>
 
-        <div class="dropzone" id="binary-dropzone">
-          <div style="font-size:32px; margin-bottom:8px">📦</div>
-          <p id="selected-file-name" style="margin:0; font-size:13.5px; color:var(--text)">Drop application binary here, or click to browse</p>
-          <small style="color:var(--muted); display:block; margin-top:4px">Accepts .exe, .msi, .dmg, .pkg, .apk up to 500 MB</small>
-          <input type="file" id="binary-file-input" hidden accept=".exe,.msi,.dmg,.pkg,.apk">
+          <button type="button" id="btn-upload-binary" class="go" style="margin-top:14px">Validate, Hash SHA-256 &amp; Attach</button>
         </div>
-
-        <div id="upload-progress-wrap" hidden style="margin-top:14px">
-          <div class="bar"><b id="upload-progress-fill" style="width:0%"></b></div>
-          <div class="pct"><span id="upload-progress-pct">0%</span></div>
-        </div>
-
-        <button type="button" id="btn-upload-binary" class="go" style="width:100%; margin-top:14px">Validate, Hash SHA-256 & Attach</button>
       </div>
 
-    </div>
-
-    <!-- 3. Published & Draft Releases Table -->
-    <div class="box panel" style="margin-bottom:30px">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px">
-        <h3 style="margin:0; font-size:18px; font-weight:500">Release Management</h3>
-        <button class="pill" onclick="loadReleasesList()" style="font-size:12px">↻ Refresh</button>
+      <div class="card" style="margin-bottom:28px">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px">
+          <h3 style="margin:0">Release Management</h3>
+          <button type="button" class="pill" onclick="loadReleasesList()" style="font-size:12.5px">↻ Refresh</button>
+        </div>
+        <div class="table-wrap" style="margin:0">
+          <table>
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Title</th>
+                <th>Attached Binaries</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="releases-table-tbody">
+              <tr><td colspan="6" style="text-align:center; color:var(--mute); padding:20px">Loading releases...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Version</th>
-              <th>Title</th>
-              <th>Attached Binaries</th>
-              <th>Status</th>
-              <th>Date</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="releases-table-tbody">
-            <tr><td colspan="6" style="text-align:center; color:var(--muted); padding:20px">Loading releases...</td></tr>
-          </tbody>
-        </table>
+      <div class="card">
+        <h3 style="margin:0 0 14px">Publishing Audit Log</h3>
+        <div class="table-wrap" style="margin:0">
+          <table>
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="audit-log-tbody">
+              <tr><td colspan="4" style="text-align:center; color:var(--mute); padding:20px">Loading audit log...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
-
-    <!-- 4. Publishing Audit Log -->
-    <div class="box panel">
-      <h3 style="margin:0 0 14px; font-size:18px; font-weight:500">Publishing Audit Log</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Action</th>
-              <th>Target</th>
-              <th>Details</th>
-              <th>Timestamp</th>
-            </tr>
-          </thead>
-          <tbody id="audit-log-tbody">
-            <tr><td colspan="4" style="text-align:center; color:var(--muted); padding:20px">Loading audit log...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </section>
-
+    </section>
+  </div>
 </main>
 
-<footer class="x">
-  <div class="footer-grid">
-    <div class="footer-col">
-      <div class="lg" style="margin-bottom:12px"><span class="logo"><i></i></span> Adeet AI</div>
-      <p style="color:var(--muted); max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+<footer>
+  <div class="w">
+    <div class="fg">
+      <div>
+        <a class="brand" href="index.html" style="margin-bottom:10px"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+        <p style="margin:0;max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+      </div>
+      <div>
+        <h5>Product</h5>
+        <ul>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="version-history.html">Version History</a></li>
+          <li><a href="changelog.html">Changelog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Platforms</h5>
+        <ul>
+          <li><a href="download.html">Windows 10 / 11</a></li>
+          <li><a href="download.html">macOS (Coming Soon)</a></li>
+          <li><a href="download.html">Android 7.0+ (v2.0.2)</a></li>
+          <li><a href="requirements.html">System Requirements</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Creator &amp; API</h5>
+        <ul>
+          <li><a href="creator.html">Creator Dashboard</a></li>
+          <li><a href="contact.html">Contact &amp; Support</a></li>
+          <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank" rel="noopener">Update API (JSON)</a></li>
+          <li><a href="requirements.html">Platform Compatibility</a></li>
+        </ul>
+      </div>
     </div>
-    <div class="footer-col">
-      <h4>Product</h4>
-      <ul>
-        <li><a href="download.html">Download</a></li>
-        <li><a href="features.html">Features</a></li>
-        <li><a href="version-history.html">Version History</a></li>
-        <li><a href="changelog.html">Changelog</a></li>
-      </ul>
+    <div class="gw rv" aria-hidden="true">Adeet AI</div>
+    <div class="cp">
+      <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
+      <span>Production Grade · Cryptographic Verification</span>
     </div>
-    <div class="footer-col">
-      <h4>Platforms</h4>
-      <ul>
-        <li><a href="download.html">Windows 10 / 11</a></li>
-        <li><a href="download.html">macOS (Coming Soon)</a></li>
-        <li><a href="download.html">Android (Coming Soon)</a></li>
-        <li><a href="requirements.html">System Requirements</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4>Creator & API</h4>
-      <ul>
-        <li><a href="creator.html">Creator Dashboard</a></li>
-        <li><a href="contact.html">Contact & Support</a></li>
-        <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank">Update API (JSON)</a></li>
-        <li><a href="requirements.html">Platform Compatibility</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
-    <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
   </div>
 </footer>
 

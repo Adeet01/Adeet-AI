@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="gold">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -65,135 +65,277 @@
   ]
 }
 </script>
+<script>(function(){try{var t=localStorage.getItem('adeet_theme');document.documentElement.dataset.theme=(t==='dark')?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<noscript><style>.rv,.ul.rv li,.lead.rv{opacity:1;transform:none;filter:none}</style></noscript>
 </head>
 <body>
-<header class="nav-wrap">
-  <nav class="x nav" aria-label="Primary navigation">
-    <a href="index.html" class="lg"><span class="logo" aria-hidden="true"><i></i></span>Adeet AI</a>
-    <ul class="nav-links">
-      <li><a href="index.html" class="active">Home</a></li>
-      <li><a href="download.html">Download</a></li>
-      <li><a href="features.html">Features</a></li>
-      <li><a href="version-history.html">Versions</a></li>
-      <li><a href="changelog.html">Changelog</a></li>
-      <li><a href="requirements.html">Requirements</a></li>
-      <li><a href="contact.html">Contact</a></li>
-      <li><a href="creator.html" style="color:var(--accent); font-weight:600">Creator</a></li>
-    </ul>
-    <div class="nav-actions">
-      <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Golden</span></button>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden;pointer-events:none;left:0;top:0"><defs><symbol id="lg" viewBox="0 0 48 48"><defs><clipPath id="lc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#lc)"><rect width="48" height="48" fill="#efe6d6"/><polygon points="52,0 52,52 0,52" fill="#d4704d"/></g><polygon points="22.4,9.2 25,9.2 18.2,37.6 15.2,37.6" fill="#231f1a"/><polygon points="25,9.2 26.4,9.2 37.2,37.6 32.2,37.6" fill="#231f1a"/><rect x="13.6" y="37" width="6.2" height=".8" fill="#231f1a"/><rect x="31.4" y="37" width="6.6" height=".8" fill="#231f1a"/><rect x="19.2" y="27.6" width="12.4" height="1.5" fill="#231f1a"/></symbol></defs></svg>
+
+<div id="rail" role="navigation" aria-label="Sections">
+  <a href="#top" data-s="top"><b>Top</b></a>
+  <a href="#install" data-s="install"><b>Install</b></a>
+  <a href="#features" data-s="features"><b>Features</b></a>
+  <a href="#platforms" data-s="platforms"><b>Platforms</b></a>
+  <a href="#security" data-s="security"><b>Security</b></a>
+  <a href="#requirements" data-s="requirements"><b>Requirements</b></a>
+</div>
+<i id="prog" aria-hidden="true"></i>
+<div id="bgb" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header style="position:sticky;top:0;z-index:30">
+  <nav class="site-nav" aria-label="Primary navigation">
+    <div class="w">
+      <a class="brand" href="index.html"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+      <div class="links" id="links">
+        <a href="index.html" class="active">Home</a>
+        <a href="download.html">Download</a>
+        <a href="features.html">Features</a>
+        <a href="version-history.html">Versions</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="requirements.html">Requirements</a>
+        <a href="contact.html">Contact</a>
+        <a href="creator.html" class="nav-creator">Creator</a>
+      </div>
+      <div class="nav-controls">
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle color theme" aria-pressed="false">
+          <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+          <span id="themeLabel">Light</span>
+        </button>
+        <a class="cta" href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe">Download</a>
+        <button type="button" class="burger" id="bg" aria-label="Menu" aria-expanded="false" aria-controls="links">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 15h16"/></svg>
+        </button>
+      </div>
     </div>
   </nav>
 </header>
 
-<main class="x">
-  <section class="hero">
-    <span class="badge"><i></i>Windows v2.0.1 Stable · Android v2.0.2</span>
-    <h1>Install Adeet AI<br>in seconds.</h1>
-    <p>Complete Windows x64 desktop assistant and ChatGPT-style Android app, cryptographically hashed with SHA-256.</p>
-    <div class="cta">
-      <a href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe" class="go" id="dl">⬇ Download for <span id="osName">Windows</span></a>
-      <button class="pill" id="other">Other platforms</button>
+<main id="top">
+  <div class="w hero">
+    <div class="grid-bg" aria-hidden="true"></div>
+    <canvas id="pc" aria-hidden="true"></canvas>
+    <div class="orb" aria-hidden="true"></div>
+    <div class="orb o2" aria-hidden="true"></div>
+    <div class="orb o3" aria-hidden="true"></div>
+
+    <span class="chip"><i></i><span id="heroChipText">Windows v2.0.1 Stable · Android v2.0.2</span></span>
+    <div class="lw" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring b"></span>
+      <span class="ring c"></span>
+      <svg class="big" viewBox="0 0 48 48"><use href="#lg"/></svg>
+    </div>
+
+    <h1>Install Adeet AI<br><em id="rot">in seconds.</em></h1>
+    <p class="sub" id="sub">Complete Windows x64 desktop assistant and ChatGPT-style Android app, built to live on your own device and cryptographically hashed with SHA-256.</p>
+
+    <div class="ticks">
+      <span>Local-first</span>
+      <span>Private by design</span>
+      <span>SHA-256 verified</span>
+      <span>Self-updating</span>
+    </div>
+
+    <div class="btns">
+      <a class="btn p" id="dl" href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+        <span>Download for <span id="osName">Windows</span></span>
+      </a>
+      <a class="btn s" id="other" href="#platforms">Other platforms</a>
     </div>
     <div class="meta" id="meta">Adeet-AI-Setup-v2.0.1.exe · 243.2 MB · x64 · Released Dec 4, 2026</div>
-  </section>
 
-  <section class="grid" id="install">
-    <div class="box panel reveal" style="min-width:0">
-      <div class="tabs" id="tabs" role="tablist" aria-label="Platform" style="min-width:0"></div>
-      <p class="lab" id="cmdLab">Install with one command</p>
-      <div class="cmd"><code id="cmd">winget install AdeetAI.AdeetAI</code><button class="cp" id="cp">Copy</button></div>
-      <p class="lab">Or download the installer</p>
-      <div class="file">
-        <span class="ic" aria-hidden="true">⬇</span>
-        <div><b id="fname">Adeet-AI-Setup-v2.0.1.exe</b><small id="fsize">243.2 MB · v2.0.1 Latest Stable · Dec 4, 2026</small></div>
-        <a href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe" class="pill" id="fdl">Download</a>
+    <div class="inst" id="install">
+      <div class="card" style="text-align:left">
+        <div class="tabs" id="tabs" role="tablist" aria-label="Platform"></div>
+        <h3 id="cmdLab">Install with one command</h3>
+        <p>Prefer the terminal or a verified direct link?</p>
+        <div class="cmd"><code id="cmd">winget install AdeetAI.AdeetAI</code><button type="button" id="cp">Copy</button></div>
+        <div class="lab">Or download the installer</div>
+        <div class="file">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>
+          <div>
+            <b id="fname">Adeet-AI-Setup-v2.0.1.exe</b>
+            <small id="fsize">243.2 MB · v2.0.1 Latest Stable · Dec 4, 2026</small>
+          </div>
+          <a href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe" id="fdl">Download</a>
+        </div>
+        <div class="lab">Requirements</div>
+        <div class="reqs" id="reqs"></div>
       </div>
-      <p class="lab">Then</p>
-      <ol class="steps" id="steps"></ol>
-      <p class="lab">Requirements</p>
-      <div class="reqs" id="reqs"></div>
-    </div>
 
-    <div class="box win reveal" id="installer" style="min-width:0; animation-delay:.12s,0s">
-      <div class="wbar" style="min-width:0"><i></i><i></i><i></i><span>Adeet AI Setup</span></div>
-      <div class="wbody">
-        <div class="logo"><i></i></div>
-        <h3 id="wt">Ready to install</h3>
-        <p id="ws">Adeet AI will be installed for your account.</p>
-        <div class="bar"><b id="fill"></b></div>
-        <div class="pct"><span id="pct">0%</span><span id="spd"></span></div>
-        <ul class="st" id="st">
-          <li>Downloading installer…</li>
-          <li>Verifying SHA-256 hash…</li>
-          <li>Configuring local workspace…</li>
-          <li>Finishing up…</li>
-        </ul>
-        <button class="go" id="inst">Install</button>
-        <button class="ghost" id="again" hidden>Run the demo again</button>
+      <div class="win" id="installer" style="text-align:left">
+        <div class="wb" aria-hidden="true"><i></i><i></i><i></i><span>Adeet AI Setup</span></div>
+        <div class="wc">
+          <svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>
+          <h4 id="wt">Ready to install</h4>
+          <p id="ws">Adeet AI will be installed for your account.</p>
+          <div class="bar"><b id="fill"></b></div>
+          <div class="pct-row">
+            <span>Progress <span id="spd"></span></span>
+            <span class="pct" id="pp"><span id="pct">0%</span></span>
+          </div>
+          <ul class="steps" id="st">
+            <li>Downloading installer…</li>
+            <li>Verifying SHA-256 hash…</li>
+            <li>Configuring local workspace…</li>
+            <li>Finishing up…</li>
+          </ul>
+          <button type="button" class="go" id="inst">Install</button>
+          <button type="button" class="ghost" id="again" hidden>Run the demo again</button>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <section class="feats">
-    <div class="f">
-      <i>⚡</i>
-      <b>One-click setup</b>
-      <span>No complicated dependencies or manual setup. Download, launch, and immediately access your neural assistant.</span>
-    </div>
-    <div class="f">
-      <i>⟳</i>
-      <b>Automatic updates</b>
-      <span>Built-in background update service checks signed release manifests and keeps your assistant current.</span>
-    </div>
-    <div class="f">
-      <i>◈</i>
-      <b>Cryptographically Verified</b>
-      <span>Every published build is hashed with SHA-256 and authenticated authoritatively by the Creator.</span>
-    </div>
-  </section>
-</main>
-
-<footer class="x">
-  <div class="footer-grid">
-    <div class="footer-col">
-      <div class="lg" style="margin-bottom:12px"><span class="logo"><i></i></span> Adeet AI</div>
-      <p style="color:var(--muted); max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
-    </div>
-    <div class="footer-col">
-      <h4>Product</h4>
-      <ul>
-        <li><a href="download.html">Download</a></li>
-        <li><a href="features.html">Features</a></li>
-        <li><a href="version-history.html">Version History</a></li>
-        <li><a href="changelog.html">Changelog</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4>Platforms</h4>
-      <ul>
-        <li><a href="download.html">Windows 10 / 11 (v2.0.1)</a></li>
-        <li><a href="download.html">macOS (Coming Soon)</a></li>
-        <li><a href="download.html">Android 7.0+ (v2.0.2)</a></li>
-        <li><a href="requirements.html">System Requirements</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4>Creator & API</h4>
-      <ul>
-        <li><a href="creator.html">Creator Dashboard</a></li>
-        <li><a href="contact.html">Contact & Support</a></li>
-        <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank">Update API (JSON)</a></li>
-        <li><a href="requirements.html">Platform Compatibility</a></li>
-      </ul>
     </div>
   </div>
-  <div class="footer-bottom">
-    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
-    <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
+
+  <div class="mq" aria-hidden="true"><div class="mt"><span>Windows 10 / 11</span><span>Android 7.0+</span><span>Local-first</span><span>Private by design</span><span>SHA-256 verified</span><span>Signed updates</span><span>One-click setup</span><span>macOS soon</span><span>Windows 10 / 11</span><span>Android 7.0+</span><span>Local-first</span><span>Private by design</span><span>SHA-256 verified</span><span>Signed updates</span><span>One-click setup</span><span>macOS soon</span></div></div>
+  <div class="mq r" aria-hidden="true"><div class="mt"><span>macOS soon</span><span>One-click setup</span><span>Signed updates</span><span>SHA-256 verified</span><span>Private by design</span><span>Local-first</span><span>Android 7.0+</span><span>Windows 10 / 11</span><span>macOS soon</span><span>One-click setup</span><span>Signed updates</span><span>SHA-256 verified</span><span>Private by design</span><span>Local-first</span><span>Android 7.0+</span><span>Windows 10 / 11</span></div></div>
+
+  <section class="band" id="features">
+    <div class="w">
+      <div class="eyebrow rv">Why Adeet AI</div>
+      <h2 class="rv">Simple to install.<br>Safe to keep.</h2>
+      <p class="lead rv">No complicated dependencies or manual setup. Download, launch, and immediately access your neural assistant.</p>
+      <div class="grid">
+        <div class="card f rv">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3.5 10 9l-5.5.8M9 3.5l1.3 1.3M10 9l9.5 9-3.2.6-1.6 3.2L10 9Z"/><path d="M14.5 5.2l1.3-1.3M17.5 8.5l1.8-.5M5 5.5 3.7 4.2"/></svg></div>
+          <h3>One-click setup</h3>
+          <p>No complicated dependencies or manual setup. Download, launch, and immediately access your neural assistant.</p>
+        </div>
+        <div class="card f rv">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.5L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.5L20 15.5M20 20v-4.5h-4.5"/></svg></div>
+          <h3>Automatic updates</h3>
+          <p>Built-in background update service checks signed release manifests and keeps your assistant current.</p>
+        </div>
+        <div class="card f rv">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/></svg></div>
+          <h3>Cryptographically verified</h3>
+          <p>Every published build is hashed with SHA-256 and authenticated authoritatively by the Creator.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="platforms">
+    <div class="w">
+      <div class="eyebrow rv">Platforms</div>
+      <h2 class="rv">Wherever you work.</h2>
+      <p class="lead rv">Pick your device. More platforms are on the way.</p>
+      <div class="grid">
+        <div class="card pf rv">
+          <svg class="pi" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="17" height="17" rx="2"/><rect x="26" y="5" width="17" height="17" rx="2"/><rect x="5" y="26" width="17" height="17" rx="2"/><rect x="26" y="26" width="17" height="17" rx="2"/></svg>
+          <span class="tag">Stable</span>
+          <div class="v">Windows</div>
+          <p>Windows 10 / 11 · x64 · v2.0.1</p>
+          <a href="download.html">Get the installer →</a>
+        </div>
+        <div class="card pf rv">
+          <svg class="pi" viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="5"/><path d="M21 9h6M22 38h4"/></svg>
+          <span class="tag">Available</span>
+          <div class="v">Android</div>
+          <p>Android 7.0+ · v2.0.2 Production Signed</p>
+          <a href="download.html">Get the app →</a>
+        </div>
+        <div class="card pf rv">
+          <svg class="pi" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="8" width="38" height="25" rx="3"/><path d="M17 41h14M24 33v8"/></svg>
+          <span class="tag soon">Coming soon</span>
+          <div class="v">macOS</div>
+          <p>Apple Silicon &amp; Intel build in pipeline.</p>
+          <a href="download.html">Check the download page →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="security">
+    <div class="w ver">
+      <div>
+        <div class="eyebrow rv">Security</div>
+        <h2 class="rv">Local-first.<br>Private by design.</h2>
+        <p class="lead rv" style="margin-bottom:0">Always secure, always private, always on your device. Updates come from signed release manifests, and every build is verified against its SHA-256 digest before installation.</p>
+      </div>
+      <ul class="ul rv">
+        <li>Every build hashed with SHA-256</li>
+        <li>Signed release manifests for updates</li>
+        <li>Authenticated by the Creator, Adeet</li>
+        <li>Runs on your device with isolated code sandbox</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" id="requirements">
+    <div class="w">
+      <div class="eyebrow rv">Requirements</div>
+      <h2 class="rv">Runs on what you have.</h2>
+      <div class="grid" style="margin-top:28px">
+        <div class="card rv">
+          <h3>Windows</h3>
+          <p>Windows 10 (Build 19041+) or Windows 11, 64-bit x64, 4 GB RAM min.</p>
+        </div>
+        <div class="card rv">
+          <h3>Android</h3>
+          <p>Android 7.0 (Nougat) or newer, 64-bit ARM / ARMv7 / x86_64.</p>
+        </div>
+        <div class="card rv">
+          <h3>Need details?</h3>
+          <p><a style="color:var(--acc);font-weight:600" href="requirements.html">Full system requirements →</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="w">
+    <div class="end rv">
+      <h2>Ready when you are.</h2>
+      <a class="btn" href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe">Download Adeet AI</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="w">
+    <div class="fg">
+      <div>
+        <a class="brand" href="index.html" style="margin-bottom:10px"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+        <p style="margin:0;max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+      </div>
+      <div>
+        <h5>Product</h5>
+        <ul>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="version-history.html">Version History</a></li>
+          <li><a href="changelog.html">Changelog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Platforms</h5>
+        <ul>
+          <li><a href="download.html">Windows 10 / 11 (v2.0.1)</a></li>
+          <li><a href="download.html">macOS (Coming Soon)</a></li>
+          <li><a href="download.html">Android 7.0+ (v2.0.2)</a></li>
+          <li><a href="requirements.html">System Requirements</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Creator &amp; API</h5>
+        <ul>
+          <li><a href="creator.html">Creator Dashboard</a></li>
+          <li><a href="contact.html">Contact &amp; Support</a></li>
+          <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank" rel="noopener">Update API (JSON)</a></li>
+          <li><a href="requirements.html">Platform Compatibility</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="gw rv" aria-hidden="true">Adeet AI</div>
+    <div class="cp">
+      <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
+      <span>Production Grade · Cryptographic Verification</span>
+    </div>
   </div>
 </footer>
 

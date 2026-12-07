@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="gold">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -29,179 +29,193 @@
   }
 }
 </script>
+<script>(function(){try{var t=localStorage.getItem('adeet_theme');document.documentElement.dataset.theme=(t==='dark')?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<noscript><style>.rv,.ul.rv li,.lead.rv{opacity:1;transform:none;filter:none}</style></noscript>
 </head>
 <body>
-<header class="nav-wrap">
-  <nav class="x nav" aria-label="Primary navigation">
-    <a href="index.html" class="lg"><span class="logo" aria-hidden="true"><i></i></span>Adeet AI</a>
-    <ul class="nav-links">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="download.html" class="active">Download</a></li>
-      <li><a href="features.html">Features</a></li>
-      <li><a href="version-history.html">Versions</a></li>
-      <li><a href="changelog.html">Changelog</a></li>
-      <li><a href="requirements.html">Requirements</a></li>
-      <li><a href="contact.html">Contact</a></li>
-      <li><a href="creator.html" style="color:var(--accent); font-weight:600">Creator</a></li>
-    </ul>
-    <div class="nav-actions">
-      <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Golden</span></button>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden;pointer-events:none;left:0;top:0"><defs><symbol id="lg" viewBox="0 0 48 48"><defs><clipPath id="lc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#lc)"><rect width="48" height="48" fill="#efe6d6"/><polygon points="52,0 52,52 0,52" fill="#d4704d"/></g><polygon points="22.4,9.2 25,9.2 18.2,37.6 15.2,37.6" fill="#231f1a"/><polygon points="25,9.2 26.4,9.2 37.2,37.6 32.2,37.6" fill="#231f1a"/><rect x="13.6" y="37" width="6.2" height=".8" fill="#231f1a"/><rect x="31.4" y="37" width="6.6" height=".8" fill="#231f1a"/><rect x="19.2" y="27.6" width="12.4" height="1.5" fill="#231f1a"/></symbol></defs></svg>
+<i id="prog" aria-hidden="true"></i>
+<div id="bgb" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header style="position:sticky;top:0;z-index:30">
+  <nav class="site-nav" aria-label="Primary navigation">
+    <div class="w">
+      <a class="brand" href="index.html"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+      <div class="links" id="links">
+        <a href="index.html">Home</a>
+        <a href="download.html" class="active">Download</a>
+        <a href="features.html">Features</a>
+        <a href="version-history.html">Versions</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="requirements.html">Requirements</a>
+        <a href="contact.html">Contact</a>
+        <a href="creator.html" class="nav-creator">Creator</a>
+      </div>
+      <div class="nav-controls">
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle color theme" aria-pressed="false">
+          <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+          <span id="themeLabel">Light</span>
+        </button>
+        <a class="cta" href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe">Download</a>
+        <button type="button" class="burger" id="bg" aria-label="Menu" aria-expanded="false" aria-controls="links">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 15h16"/></svg>
+        </button>
+      </div>
     </div>
   </nav>
 </header>
 
-<main class="x" style="padding-top:40px">
-  <div style="text-align:center; max-width:700px; margin:0 auto 40px">
-    <span class="badge"><i></i>Official Distribution Channel</span>
-    <h1 style="font-size:clamp(32px,5vw,56px); margin:16px 0 12px; font-weight:500">Download Adeet AI</h1>
-    <p style="color:var(--muted); font-size:16px">Choose your operating system below. Every installer is cryptographically hashed with SHA-256 and authenticated authoritatively by the Creator.</p>
+<main>
+  <div class="w page-hero">
+    <span class="chip"><i></i>Official Distribution Channel</span>
+    <h1>Download Adeet AI</h1>
+    <p class="sub">Choose your operating system below. Every installer is cryptographically hashed with SHA-256 and authenticated authoritatively by the Creator.</p>
   </div>
 
-  <!-- Platform Cards Grid -->
-  <div class="grid-3" style="margin-bottom:50px">
-    
-    <!-- Windows Card -->
-    <div class="box panel" style="display:flex; flex-direction:column; justify-content:space-between">
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-          <div style="display:flex; align-items:center; gap:10px">
-            <span style="font-size:28px">⊞</span>
-            <b style="font-size:20px">Windows</b>
+  <div class="w">
+    <div class="grid-3" style="margin-bottom:44px">
+      <div class="card pf rv" style="display:flex; flex-direction:column; justify-content:space-between; gap:18px">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px">
+            <div style="display:flex; align-items:center; gap:10px">
+              <svg class="pi" style="width:32px;height:32px;margin:0" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="17" height="17" rx="2"/><rect x="26" y="5" width="17" height="17" rx="2"/><rect x="5" y="26" width="17" height="17" rx="2"/><rect x="26" y="26" width="17" height="17" rx="2"/></svg>
+              <b style="font:500 24px var(--serif)">Windows</b>
+            </div>
+            <span class="tag-badge latest">LATEST STABLE</span>
           </div>
-          <span class="tag-badge latest">LATEST STABLE</span>
+          <p style="margin-bottom:16px">Complete desktop assistant with independent AI virtual cursor, streaming neural voice + offline SAPI, Faster-Whisper STT, Gemini Vision, and persistent memory.</p>
+          <div style="font-size:13.5px; line-height:1.8; color:var(--mute); margin-bottom:16px">
+            <div><b>Version:</b> 2.0.1 (Latest Stable)</div>
+            <div><b>Release Date:</b> December 4, 2026</div>
+            <div><b>Architecture:</b> x64 (Windows 10 / 11)</div>
+            <div><b>File Size:</b> 243.2 MB (255,022,902 bytes)</div>
+            <div style="margin-top:8px">
+              <b>Verified SHA-256:</b>
+              <code class="sha-code" style="margin-top:6px">9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f</code>
+            </div>
+          </div>
         </div>
-        <p style="color:var(--muted); font-size:14px; margin-bottom:16px">Complete desktop assistant with independent AI virtual cursor, streaming neural voice + offline SAPI, Faster-Whisper STT, Gemini Vision, and persistent memory.</p>
-        
-        <div style="font-size:13px; line-height:1.8; color:var(--muted); margin-bottom:20px">
-          <div><b>Version:</b> 2.0.1 (Latest Stable)</div>
-          <div><b>Release Date:</b> December 4, 2026</div>
-          <div><b>Architecture:</b> x64 (Windows 10 / 11)</div>
-          <div><b>File Size:</b> 243.2 MB (255,022,902 bytes)</div>
-          <div style="margin-top:8px">
-            <b>Verified SHA-256:</b>
-            <code style="display:block; font:11.5px var(--mono); background:var(--code); color:var(--code-text); padding:6px 8px; border-radius:6px; word-break:break-all; margin-top:4px">9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f</code>
-          </div>
+        <div>
+          <a href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe" class="go">Download for Windows (v2.0.1)</a>
+          <small style="display:block; text-align:center; color:var(--mute); margin-top:8px; font-size:12px">Hosted on GitHub Releases (Adeet01/Adeet-AI)</small>
         </div>
       </div>
-      <div>
-        <a href="/api/releases/download/Adeet-AI-Setup-v2.0.1.exe" class="go" style="width:100%; text-align:center">⬇ Download for Windows (v2.0.1)</a>
-        <small style="display:block; text-align:center; color:var(--muted); margin-top:8px; font-size:12px">Hosted on GitHub Releases (Adeet01/Adeet-AI)</small>
+
+      <div class="card pf rv" style="display:flex; flex-direction:column; justify-content:space-between; gap:18px">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px">
+            <div style="display:flex; align-items:center; gap:10px">
+              <svg class="pi" style="width:32px;height:32px;margin:0" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="8" width="38" height="25" rx="3"/><path d="M17 41h14M24 33v8"/></svg>
+              <b style="font:500 24px var(--serif)">macOS</b>
+            </div>
+            <span class="tag-badge draft">COMING SOON</span>
+          </div>
+          <p style="margin-bottom:16px">Native macOS packaging for Apple Silicon (M1/M2/M3/M4) and Intel architectures currently in build pipeline.</p>
+          <div style="font-size:13.5px; line-height:1.8; color:var(--mute); margin-bottom:16px">
+            <div><b>Target Versions:</b> macOS 12 (Monterey) or newer</div>
+            <div><b>Architecture:</b> Apple Silicon &amp; Intel x86_64</div>
+            <div><b>Packaging:</b> .DMG / .PKG Installer</div>
+            <div style="margin-top:10px">
+              <span class="tag soon">Build not published yet</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <button type="button" class="go" disabled>Coming Soon (macOS)</button>
+          <small style="display:block; text-align:center; color:var(--mute); margin-top:8px; font-size:12px">Will be published via Creator Dashboard</small>
+        </div>
+      </div>
+
+      <div class="card pf rv" style="display:flex; flex-direction:column; justify-content:space-between; gap:18px">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px">
+            <div style="display:flex; align-items:center; gap:10px">
+              <svg class="pi" style="width:32px;height:32px;margin:0" viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="5"/><path d="M21 9h6M22 38h4"/></svg>
+              <b style="font:500 24px var(--serif)">Android</b>
+            </div>
+            <span class="tag-badge latest">PRODUCTION SIGNED</span>
+          </div>
+          <p style="margin-bottom:16px">ChatGPT-like mobile chat experience with Home Change Mode switcher (7 modes incl. Grok Savage &amp; Grok Abuse), voice conversation, microphone input, image/document attachments, and light/dark themes.</p>
+          <div style="font-size:13.5px; line-height:1.8; color:var(--mute); margin-bottom:16px">
+            <div><b>Version:</b> 2.0.2 (Production Signed)</div>
+            <div><b>Release Date:</b> December 5, 2026</div>
+            <div><b>Target Versions:</b> Android 7.0+ (API 24+)</div>
+            <div><b>File Size:</b> 2.78 MB (2,914,108 bytes)</div>
+            <div style="margin-top:8px">
+              <b>Verified SHA-256:</b>
+              <code class="sha-code" style="margin-top:6px">57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0</code>
+            </div>
+            <div style="margin-top:8px; font-size:12.5px">
+              <b>Install:</b> Download the production APK and allow package installation when prompted. Prior v2.0.0 debug testers should back up local API keys and uninstall the debug build before installing v2.0.2 cleanly.
+            </div>
+          </div>
+        </div>
+        <div>
+          <a href="/api/releases/download/Adeet-AI-Android-v2.0.2.apk" class="go">Download Android .APK (v2.0.2)</a>
+          <small style="display:block; text-align:center; color:var(--mute); margin-top:8px; font-size:12px">Hosted on GitHub Releases (Adeet01/Adeet-AI)</small>
+        </div>
       </div>
     </div>
 
-    <!-- macOS Card -->
-    <div class="box panel" style="display:flex; flex-direction:column; justify-content:space-between">
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-          <div style="display:flex; align-items:center; gap:10px">
-            <span style="font-size:28px"></span>
-            <b style="font-size:20px">macOS</b>
-          </div>
-          <span class="tag-badge draft">COMING SOON</span>
-        </div>
-        <p style="color:var(--muted); font-size:14px; margin-bottom:16px">Native macOS packaging for Apple Silicon (M1/M2/M3/M4) and Intel architectures currently in build pipeline.</p>
-        
-        <div style="font-size:13px; line-height:1.8; color:var(--muted); margin-bottom:20px">
-          <div><b>Target Versions:</b> macOS 12 (Monterey) or newer</div>
-          <div><b>Architecture:</b> Apple Silicon & Intel x86_64</div>
-          <div><b>Packaging:</b> .DMG / .PKG Installer</div>
-          <div style="margin-top:8px">
-            <span class="badge coming-soon" style="font-size:12px"><i></i>Build not published yet</span>
-          </div>
-        </div>
+    <div class="card rv" style="margin-bottom:64px">
+      <h3>How to Verify Release Integrity (SHA-256)</h3>
+      <p style="margin-bottom:14px">Before executing any downloaded installer, verify that it has not been tampered with by running the following command in PowerShell:</p>
+      <div class="cmd">
+        <code id="verifyCmd">Get-FileHash -Algorithm SHA256 .\Adeet-AI-Setup-v2.0.1.exe</code>
+        <button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('Get-FileHash -Algorithm SHA256 .\\Adeet-AI-Setup-v2.0.1.exe');this.textContent='Copied';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>
       </div>
-      <div>
-        <button class="go" style="width:100%" disabled>Coming Soon (macOS)</button>
-        <small style="display:block; text-align:center; color:var(--muted); margin-top:8px; font-size:12px">Will be published via Creator Dashboard</small>
-      </div>
+      <p style="font-size:13.5px; line-height:1.7">
+        <b>Windows v2.0.1 Installer SHA-256:</b> <code style="word-break:break-all;font-family:var(--mono)">9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f</code><br>
+        <b>Android v2.0.2 APK SHA-256:</b> <code style="word-break:break-all;font-family:var(--mono)">57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0</code>
+      </p>
     </div>
-
-    <!-- Android Card -->
-    <div class="box panel" style="display:flex; flex-direction:column; justify-content:space-between">
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-          <div style="display:flex; align-items:center; gap:10px">
-            <span style="font-size:28px">🤖</span>
-            <b style="font-size:20px">Android</b>
-          </div>
-          <span class="tag-badge latest">PRODUCTION SIGNED</span>
-        </div>
-        <p style="color:var(--muted); font-size:14px; margin-bottom:16px">ChatGPT-like mobile chat experience with Home Change Mode switcher (7 modes incl. Grok Savage &amp; Grok Abuse), voice conversation, microphone input, image/document attachments, and light/dark themes.</p>
-        
-        <div style="font-size:13px; line-height:1.8; color:var(--muted); margin-bottom:20px">
-          <div><b>Version:</b> 2.0.2 (Production Signed)</div>
-          <div><b>Release Date:</b> December 5, 2026</div>
-          <div><b>Target Versions:</b> Android 7.0+ (API 24+)</div>
-          <div><b>File Size:</b> 2.78 MB (2,914,108 bytes)</div>
-          <div style="margin-top:8px">
-            <b>Verified SHA-256:</b>
-            <code style="display:block; font:11.5px var(--mono); background:var(--code); color:var(--code-text); padding:6px 8px; border-radius:6px; word-break:break-all; margin-top:4px">57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0</code>
-          </div>
-          <div style="margin-top:8px; font-size:12px; color:var(--muted)">
-            <b>Install:</b> Download the production APK and allow package installation when prompted. Prior v2.0.0 debug testers should back up local API keys and uninstall the debug build before installing v2.0.2 cleanly.
-          </div>
-        </div>
-      </div>
-      <div>
-        <a href="/api/releases/download/Adeet-AI-Android-v2.0.2.apk" class="go" style="width:100%; text-align:center">⬇ Download Android .APK (v2.0.2)</a>
-        <small style="display:block; text-align:center; color:var(--muted); margin-top:8px; font-size:12px">Hosted on GitHub Releases (Adeet01/Adeet-AI)</small>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Verification Guidance -->
-  <div class="box panel" style="margin-bottom:60px">
-    <h3 style="margin:0 0 12px; font-size:18px; font-weight:500">How to Verify Release Integrity (SHA-256)</h3>
-    <p style="color:var(--muted); font-size:14px; margin-bottom:16px">Before executing any downloaded installer, you can cryptographically verify that it has not been tampered with by running the following command in PowerShell:</p>
-    <div class="cmd" style="max-width:100%; overflow:hidden">
-      <code style="display:block; max-width:100%; min-width:0; overflow-x:auto; white-space:nowrap">Get-FileHash -Algorithm SHA256 .\Adeet-AI-Setup-v2.0.1.exe</code>
-      <button class="cp" onclick="navigator.clipboard.writeText('Get-FileHash -Algorithm SHA256 .\\Adeet-AI-Setup-v2.0.1.exe'); this.textContent='Copied'; setTimeout(()=>this.textContent='Copy', 1500)">Copy</button>
-    </div>
-    <p style="color:var(--muted); font-size:13px">Windows v2.0.1 Installer SHA-256: <code style="word-break:break-all">9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f</code><br>Android v2.0.2 APK SHA-256: <code style="word-break:break-all">57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0</code></p>
   </div>
 </main>
 
-<footer class="x">
-  <div class="footer-grid">
-    <div class="footer-col">
-      <div class="lg" style="margin-bottom:12px"><span class="logo"><i></i></span> Adeet AI</div>
-      <p style="color:var(--muted); max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+<footer>
+  <div class="w">
+    <div class="fg">
+      <div>
+        <a class="brand" href="index.html" style="margin-bottom:10px"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+        <p style="margin:0;max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+      </div>
+      <div>
+        <h5>Product</h5>
+        <ul>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="version-history.html">Version History</a></li>
+          <li><a href="changelog.html">Changelog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Platforms</h5>
+        <ul>
+          <li><a href="download.html">Windows 10 / 11</a></li>
+          <li><a href="download.html">macOS (Coming Soon)</a></li>
+          <li><a href="download.html">Android 7.0+ (v2.0.2)</a></li>
+          <li><a href="requirements.html">System Requirements</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Creator &amp; API</h5>
+        <ul>
+          <li><a href="creator.html">Creator Dashboard</a></li>
+          <li><a href="contact.html">Contact &amp; Support</a></li>
+          <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank" rel="noopener">Update API (JSON)</a></li>
+          <li><a href="requirements.html">Platform Compatibility</a></li>
+        </ul>
+      </div>
     </div>
-    <div class="footer-col">
-      <h4>Product</h4>
-      <ul>
-        <li><a href="download.html">Download</a></li>
-        <li><a href="features.html">Features</a></li>
-        <li><a href="version-history.html">Version History</a></li>
-        <li><a href="changelog.html">Changelog</a></li>
-      </ul>
+    <div class="gw rv" aria-hidden="true">Adeet AI</div>
+    <div class="cp">
+      <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
+      <span>Production Grade · Cryptographic Verification</span>
     </div>
-    <div class="footer-col">
-      <h4>Platforms</h4>
-      <ul>
-        <li><a href="download.html">Windows 10 / 11</a></li>
-        <li><a href="download.html">macOS (Coming Soon)</a></li>
-        <li><a href="download.html">Android 7.0+ (v2.0.2)</a></li>
-        <li><a href="requirements.html">System Requirements</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4>Creator & API</h4>
-      <ul>
-        <li><a href="creator.html">Creator Dashboard</a></li>
-        <li><a href="contact.html">Contact & Support</a></li>
-        <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank">Update API (JSON)</a></li>
-        <li><a href="requirements.html">Platform Compatibility</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
-    <span style="color:var(--muted)">Production Grade · Cryptographic Verification</span>
   </div>
 </footer>
 
