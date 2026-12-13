@@ -87,27 +87,85 @@
           <div style="font-size:12px; color:var(--mute); text-transform:uppercase; letter-spacing:.05em">Canonical Creator Contact</div>
           <div style="font:500 20px var(--serif); color:var(--acc); margin-top:4px">Adeet — Creator</div>
         </div>
-        <h4 style="margin:16px 0 8px; font-size:15px; color:var(--ink)">Security Disclosures</h4>
-        <p style="font-size:14px">To report vulnerability findings, token integrity issues, or binary integrity concerns, encrypt your report and submit via the contact form or direct Creator dispatch.</p>
+        <h4 style="margin:16px 0 8px; font-size:15px; color:var(--ink)">Security Disclosures &amp; Privacy Requests</h4>
+        <p style="font-size:14px">Submit vulnerability reports, token integrity questions, or account and data deletion requests using the Contact form. Do not include secrets, API keys, or passwords in your message.</p>
       </div>
 
       <div class="card rv">
         <h3>Send a Message</h3>
-        <form onsubmit="event.preventDefault(); showDownloadBanner('ok', 'Thank you! Your message has been routed to the Creator.'); this.reset();" style="margin-top:14px">
+        <form id="contactForm" name="adeet-support" method="POST" data-netlify="true" netlify-honeypot="bot-field" style="margin-top:14px">
+          <input type="hidden" name="form-name" value="adeet-support">
+          <input type="hidden" name="subject" value="Adeet AI Support / Privacy Request (%{submissionId})">
+          <p style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+            <label>Leave this field blank <input type="text" name="bot-field" tabindex="-1" autocomplete="off"></label>
+          </p>
           <div class="form-group">
             <label class="form-label" for="contact-name">Your Name</label>
-            <input id="contact-name" type="text" class="form-input" required placeholder="Enter your name">
+            <input id="contact-name" name="name" type="text" class="form-input" required placeholder="Enter your name">
           </div>
           <div class="form-group">
             <label class="form-label" for="contact-email">Email Address</label>
-            <input id="contact-email" type="email" class="form-input" required placeholder="name@example.com">
+            <input id="contact-email" name="email" type="email" class="form-input" required placeholder="name@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="contact-topic">Request Type</label>
+            <select id="contact-topic" name="topic" class="form-input">
+              <option value="support">General Support</option>
+              <option value="privacy-deletion">Privacy / Data Deletion Request</option>
+              <option value="google-oauth">Google OAuth Inquiry</option>
+              <option value="security">Security Disclosure</option>
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label" for="contact-msg">Message / Inquiry</label>
-            <textarea id="contact-msg" class="form-textarea" rows="4" required placeholder="How can Adeet assist you?"></textarea>
+            <textarea id="contact-msg" name="message" class="form-textarea" rows="4" required placeholder="How can Adeet assist you?"></textarea>
           </div>
-          <button type="submit" class="go">Send to Creator</button>
+          <div id="contactFormStatus" role="status" aria-live="polite" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:12px;font-size:13.5px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)"></div>
+          <button id="contactSubmitBtn" type="submit" class="go">Send to Creator</button>
         </form>
+        <script>
+        (function(){
+          var form = document.getElementById('contactForm');
+          var statusEl = document.getElementById('contactFormStatus');
+          var btn = document.getElementById('contactSubmitBtn');
+          if (!form || !statusEl || !btn) return;
+          function showStatus(ok, msg) {
+            statusEl.style.display = 'block';
+            statusEl.style.borderColor = ok ? 'var(--ok)' : 'var(--err)';
+            statusEl.style.color = ok ? 'var(--ok)' : 'var(--err)';
+            statusEl.textContent = msg;
+            if (typeof showDownloadBanner === 'function') showDownloadBanner(ok ? 'ok' : 'err', msg);
+          }
+          form.addEventListener('submit', async function(ev) {
+            ev.preventDefault();
+            if (!form.reportValidity()) return;
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            statusEl.style.display = 'block';
+            statusEl.style.borderColor = 'var(--line)';
+            statusEl.style.color = 'var(--mute)';
+            statusEl.textContent = 'Submitting message securely...';
+            try {
+              var body = new URLSearchParams(new FormData(form)).toString();
+              var resp = await fetch('/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body
+              });
+              if (!resp.ok) {
+                throw new Error('Submission could not be delivered (HTTP ' + resp.status + '). Ensure Netlify Forms is enabled on the deployed site.');
+              }
+              form.reset();
+              showStatus(true, 'Message delivered. Your support or privacy request has been received.');
+            } catch (err) {
+              showStatus(false, (err && err.message) ? err.message : 'Network error submitting form. Please retry when online.');
+            } finally {
+              btn.disabled = false;
+              btn.textContent = 'Send to Creator';
+            }
+          });
+        })();
+        </script>
       </div>
     </div>
   </div>
@@ -139,19 +197,24 @@
         </ul>
       </div>
       <div>
-        <h5>Creator &amp; API</h5>
+        <h5>Legal &amp; Creator</h5>
         <ul>
+          <li><a href="features.html">About Adeet AI</a></li>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="terms.html">Terms of Service</a></li>
+          <li><a href="contact.html">Contact</a></li>
           <li><a href="creator.html">Creator Dashboard</a></li>
-          <li><a href="contact.html">Contact &amp; Support</a></li>
-          <li><a href="api/updates/latest?platform=windows&arch=x64&version=1.0.0" target="_blank" rel="noopener">Update API (JSON)</a></li>
-          <li><a href="requirements.html">Platform Compatibility</a></li>
         </ul>
       </div>
     </div>
     <div class="gw rv" aria-hidden="true">Adeet AI</div>
     <div class="cp">
       <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
-      <span>Production Grade · Cryptographic Verification</span>
+      <span class="cp-links">
+        <a href="privacy.html">Privacy Policy</a> &middot;
+        <a href="terms.html">Terms of Service</a> &middot;
+        <a href="contact.html">Contact</a>
+      </span>
     </div>
   </div>
 </footer>
