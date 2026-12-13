@@ -8,12 +8,9 @@ import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { createRequire } from "module";
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
-
-const require = createRequire(import.meta.url);
-const oauthCommon = require("./oauth_common.js");
+import oauthCommon from "./oauth_common.js";
 
 const GEMINI_MODELS = [
   "gemini-flash-latest",
@@ -240,6 +237,7 @@ export async function generateChatResponse(body, historyFromStore = []) {
     ? await runLiveResearch(body.message || userText)
     : [];
   const sys = buildSystemPrompt(body && body.mode, researchSources);
+  const providerErrors = [];
 
   // 1) Try Netlify AI Gateway / configured Gemini
   if (process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_BASE_URL || process.env.GOOGLE_API_KEY) {
@@ -254,7 +252,9 @@ export async function generateChatResponse(body, historyFromStore = []) {
         });
         const reply = String((res && res.text) || "").trim();
         if (reply) return { reply, provider: "gemini", model, research_sources: researchSources };
-      } catch (_) {}
+      } catch (e) {
+        providerErrors.push(`gemini/${model}:${String((e && (e.status || e.message)) || "err").slice(0, 60)}`);
+      }
     }
   }
 
@@ -267,7 +267,9 @@ export async function generateChatResponse(body, historyFromStore = []) {
         const res = await client.chat.completions.create({ model, messages });
         const reply = String((res && res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || "").trim();
         if (reply) return { reply, provider: "openai", model, research_sources: researchSources };
-      } catch (_) {}
+      } catch (e) {
+        providerErrors.push(`openai/${model}:${String((e && (e.status || e.message)) || "err").slice(0, 60)}`);
+      }
     }
   }
 
@@ -289,12 +291,28 @@ export async function generateChatResponse(body, historyFromStore = []) {
         const d = await r.json();
         const reply = String((((d.choices || [])[0] || {}).message || {}).content || "").trim();
         if (reply) return { reply, provider: "groq", model: "llama-3.3-70b-versatile", research_sources: researchSources };
+      } else {
+        providerErrors.push(`groq:http_${r.status}`);
       }
-    } catch (_) {}
+    } catch (e) {
+      providerErrors.push(`groq:${String((e && e.message) || "err").slice(0, 60)}`);
+    }
   }
 
+  const hasAnyEnv = Boolean(
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_GEMINI_BASE_URL ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.OPENAI_API_KEY ||
+    process.env.OPENAI_BASE_URL ||
+    process.env.GROQ_API_KEY
+  );
+  const detail = !hasAnyEnv
+    ? "No AI provider credentials active in serverless runtime (configure GEMINI_API_KEY, OPENAI_API_KEY, or GROQ_API_KEY in Netlify site environment variables, or enable Netlify AI Gateway)."
+    : `Configured AI providers failed (${providerErrors.slice(0, 3).join("; ")}).`;
+
   throw Object.assign(
-    new Error("No AI provider credentials active in serverless runtime. Enable Netlify AI Gateway or configure provider keys."),
+    new Error(detail),
     { statusCode: 503, code: "AI_PROVIDER_UNAVAILABLE" }
   );
 }
