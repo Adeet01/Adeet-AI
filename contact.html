@@ -93,9 +93,7 @@
 
       <div class="card rv">
         <h3>Send a Message</h3>
-        <form id="contactForm" name="adeet-support" method="POST" data-netlify="true" netlify-honeypot="bot-field" style="margin-top:14px">
-          <input type="hidden" name="form-name" value="adeet-support">
-          <input type="hidden" name="subject" value="Adeet AI Support / Privacy Request (%{submissionId})">
+        <form id="contactForm" name="adeet-support" method="POST" action="/contact" data-netlify="true" netlify-honeypot="bot-field" style="margin-top:14px">
           <p style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
             <label>Leave this field blank <input type="text" name="bot-field" tabindex="-1" autocomplete="off"></label>
           </p>
@@ -146,11 +144,12 @@
             statusEl.style.color = 'var(--mute)';
             statusEl.textContent = 'Submitting message securely...';
             try {
-              var body = new URLSearchParams(new FormData(form)).toString();
-              var resp = await fetch('/', {
+              var params = new URLSearchParams(new FormData(form));
+              params.set('form-name', form.getAttribute('name') || 'adeet-support');
+              var resp = await fetch('/contact', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: body
+                body: params.toString()
               });
               if (!resp.ok) {
                 throw new Error('Submission could not be delivered (HTTP ' + resp.status + '). Ensure Netlify Forms is enabled on the deployed site.');
