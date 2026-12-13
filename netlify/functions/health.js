@@ -42,6 +42,15 @@ exports.handler = async (event) => {
       instagram: true,
       reddit: true,
       publishing: true,
+      chat: true,
+      chat_stream: true,
+      chats: true,
+      ai_gateway_ready: Boolean(
+        process.env.GEMINI_API_KEY ||
+        process.env.OPENAI_API_KEY ||
+        process.env.NETLIFY_AI_GATEWAY_KEY ||
+        process.env.GROQ_API_KEY
+      ),
       video_studio: false,
       obscura_browser: false,
     },

@@ -1,0 +1,74 @@
+/**
+ * Netlify Serverless Function v2: Chat Completion API (/api/chat)
+ */
+
+import {
+  generateChatResponse,
+  getChatsStore,
+  jsonResponse,
+  loadUserChats,
+  preflightResponse,
+  upsertChatTurn,
+  verifyWebCaller,
+} from "../lib/chat_core.mjs";
+
+export default async (req) => {
+  if (req.method === "OPTIONS") return preflightResponse();
+  if (req.method !== "POST") {
+    return jsonResponse(405, { status: "error", message: "Method not allowed. Use POST /api/chat." });
+  }
+
+  const user = await verifyWebCaller(req);
+  if (!user) {
+    return jsonResponse(401, { status: "error", code: "AUTH_REQUIRED", message: "Authentication required." });
+  }
+
+  let body = {};
+  try {
+    body = await req.json();
+  } catch (_) {
+    return jsonResponse(400, { status: "error", message: "Invalid JSON request body." });
+  }
+
+  const chatId = String(body.chat_id || body.conversation_id || "").trim() || `conv_${Date.now()}`;
+
+  try {
+    const store = await getChatsStore();
+    const existingChats = await loadUserChats(store, user.uid);
+    const existingConv = existingChats.find((c) => c.id === chatId && !c.deleted_at);
+    const historyFromStore = existingConv && Array.isArray(existingConv.messages) ? existingConv.messages : [];
+
+    const aiRes = await generateChatResponse(body, historyFromStore);
+    const saved = await upsertChatTurn(
+      store,
+      user.uid,
+      chatId,
+      String(body.message || "").slice(0, 48),
+      String(body.message || ""),
+      aiRes.reply,
+      {
+        client_msg_id: body.client_msg_id || null,
+        mode: body.mode || "normal",
+        provider: aiRes.provider,
+        model: aiRes.model,
+      }
+    );
+
+    return jsonResponse(200, {
+      status: "success",
+      reply: aiRes.reply,
+      provider: aiRes.provider,
+      model: aiRes.model,
+      chat_id: saved.id,
+      conversation_id: saved.id,
+      research_sources: aiRes.research_sources || [],
+    });
+  } catch (e) {
+    const status = e.statusCode || 500;
+    return jsonResponse(status, {
+      status: "error",
+      code: e.code || "CHAT_ERROR",
+      message: e.message || "Unable to complete chat request.",
+    });
+  }
+};

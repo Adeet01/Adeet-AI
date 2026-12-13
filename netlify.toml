@@ -72,6 +72,26 @@
   to = "/.netlify/functions/social-api"
   status = 200
 
+[[redirects]]
+  from = "/api/chat/stream"
+  to = "/.netlify/functions/chat-stream"
+  status = 200
+
+[[redirects]]
+  from = "/api/chat"
+  to = "/.netlify/functions/chat"
+  status = 200
+
+[[redirects]]
+  from = "/api/chats/*"
+  to = "/.netlify/functions/chats/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/chats"
+  to = "/.netlify/functions/chats"
+  status = 200
+
 # Clean URLs
 [[redirects]]
   from = "/download"
