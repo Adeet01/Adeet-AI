@@ -1,0 +1,9 @@
+{
+  "name": "adeet-ai-website-backend",
+  "version": "2.0.24",
+  "private": true,
+  "description": "Free-tier Netlify Functions & Blobs backend for Adeet AI Health, Social OAuth, and Serverless APIs",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

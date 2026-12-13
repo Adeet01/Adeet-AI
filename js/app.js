@@ -17,9 +17,21 @@ function getSavedTheme() {
   }
 }
 
+let cachedAccRgb = '200,93,56';
+
+function refreshAccentRgbCache() {
+  try {
+    const a = getComputedStyle(root).getPropertyValue('--acc').trim();
+    if (/^#/.test(a) && a.length === 7) {
+      cachedAccRgb = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16)).join(',');
+    }
+  } catch (e) {}
+}
+
 function applyTheme(theme) {
   const normalized = theme === 'dark' ? 'dark' : 'light';
   root.dataset.theme = normalized;
+  cachedAccRgb = normalized === 'dark' ? '232,135,95' : '200,93,56';
   try {
     localStorage.setItem('adeet_theme', normalized);
   } catch (e) {}
@@ -111,73 +123,22 @@ function initMotionEngine() {
     $$('.rv').forEach((n) => n.classList.add('in'));
   }
 
-  // Word-split H2 headings
-  $$('h2').forEach((h) => {
-    let i = 0;
-    [...h.childNodes].forEach((n) => {
-      if (n.nodeType !== 3) return;
-      const frag = document.createDocumentFragment();
-      n.textContent.split(/(\s+)/).forEach((t) => {
-        if (!t.trim()) {
-          frag.append(t);
-          return;
-        }
-        const o = document.createElement('span');
-        o.className = 'wd';
-        const x = document.createElement('span');
-        x.style.setProperty('--i', i++);
-        x.textContent = t;
-        o.append(x);
-        frag.append(o);
-      });
-      n.replaceWith(frag);
-    });
-  });
-
-  // Hero subtitle word reveal
-  const sub = $('#sub');
-  if (sub && !rm) {
-    sub.innerHTML = sub.textContent.trim().split(/\s+/).map((w, i) =>
-      `<span class="w2" style="animation-delay:${0.35 + i * 0.05}s">${w}</span>`
-    ).join(' ');
-  }
-
-  // Hero H1 per-character stagger (preserve nested <em> / <br>)
-  const h1 = $('.hero h1');
-  if (h1 && !rm) {
-    let c = 0;
-    [...h1.childNodes].forEach((n) => {
-      if (n.nodeType === 3 && n.textContent.trim()) {
-        const f = document.createDocumentFragment();
-        n.textContent.trim().split(/\s+/).forEach((w, k, a) => {
-          const o = document.createElement('span');
-          o.className = 'word';
-          [...w].forEach((ch) => {
-            const e = document.createElement('span');
-            e.className = 'ch';
-            e.style.setProperty('--c', c++);
-            e.textContent = ch;
-            o.append(e);
-          });
-          f.append(o);
-          if (k < a.length - 1) {
-            f.append(' ');
-            c++;
-          }
+  // Card hover radial highlight (desktop fine pointers only, throttled)
+  if (fine) {
+    $$('.card, .box.panel').forEach((c) => {
+      let pmRaf = 0;
+      c.addEventListener('pointermove', (e) => {
+        if (pmRaf) return;
+        const cx = e.clientX, cy = e.clientY;
+        pmRaf = requestAnimationFrame(() => {
+          pmRaf = 0;
+          const r = c.getBoundingClientRect();
+          c.style.setProperty('--mx', (cx - r.left) + 'px');
+          c.style.setProperty('--my', (cy - r.top) + 'px');
         });
-        n.replaceWith(f);
-      }
+      }, { passive: true });
     });
   }
-
-  // Card hover radial highlight
-  $$('.card, .box.panel').forEach((c) => {
-    c.addEventListener('pointermove', (e) => {
-      const r = c.getBoundingClientRect();
-      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    }, { passive: true });
-  });
 
   // Ripple on interactive buttons
   $$('.btn, .cta, .go').forEach((b) => {
@@ -190,10 +151,10 @@ function initMotionEngine() {
       o.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
       b.append(o);
       setTimeout(() => o.remove(), 700);
-    });
+    }, { passive: true });
   });
 
-  // Scroll progress, sticky nav state, orb & marquee scroll physics
+  // Scroll progress (GPU scaleX, zero layout recalc), sticky nav, orb & marquee physics
   const pr = $('#prog');
   const nv = $('nav.site-nav');
   const orb = $('.hero .orb');
@@ -218,12 +179,12 @@ function initMotionEngine() {
     requestAnimationFrame(() => {
       const sy = window.scrollY;
       const maxH = document.documentElement.scrollHeight - window.innerHeight;
-      if (pr) pr.style.width = maxH > 0 ? (sy / maxH) * 100 + '%' : '0';
+      if (pr) pr.style.transform = `scaleX(${maxH > 0 ? Math.min(1, Math.max(0, sy / maxH)) : 0})`;
       if (nv) nv.classList.toggle('sc', sy > 12);
       if (!rm) {
         root.style.setProperty('--hs', Math.min(sy / 720, 1).toFixed(3));
         root.style.setProperty('--sy', String(sy));
-        if (orb) orb.style.setProperty('--py', Math.min(sy * 0.28, 220) + 'px');
+        if (orb) orb.style.setProperty('--py', Math.min(sy * 0.25, 200) + 'px');
         vv = Math.max(-14, Math.min(14, vv * 0.6 + (sy - ly) * 0.5));
         ly = sy;
         if (!velRunning && Math.abs(vv) > 0.1) {
@@ -264,8 +225,8 @@ function initMotionEngine() {
       b.addEventListener('pointermove', (e) => {
         const r = b.getBoundingClientRect();
         b.style.translate = `${(e.clientX - r.left - r.width / 2) * 0.16}px ${(e.clientY - r.top - r.height / 2) * 0.24}px`;
-      });
-      b.addEventListener('pointerleave', () => { b.style.translate = ''; });
+      }, { passive: true });
+      b.addEventListener('pointerleave', () => { b.style.translate = ''; }, { passive: true });
     });
 
     const w = $('.win');
@@ -276,11 +237,11 @@ function initMotionEngine() {
         const y = (e.clientY - r.top) / r.height - 0.5;
         w.style.transition = 'none';
         w.style.transform = `perspective(900px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateZ(0)`;
-      });
+      }, { passive: true });
       w.addEventListener('pointerleave', () => {
         w.style.transition = 'transform .6s cubic-bezier(.2,.7,.2,1)';
         w.style.transform = '';
-      });
+      }, { passive: true });
     }
   }
 
@@ -303,106 +264,87 @@ function initMotionEngine() {
     }, 3400);
   }
 
-  // Eyebrow character reveal on scroll
-  if (!rm) {
-    const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
-    $$('.eyebrow').forEach((el) => {
-      const tx = el.textContent;
-      new MutationObserver((m, o) => {
-        if (!el.classList.contains('in')) return;
-        o.disconnect();
-        const t0 = performance.now();
-        (function tick(n) {
-          const p = Math.min((n - t0) / 650, 1);
-          const k = Math.floor(p * tx.length);
-          el.textContent = tx.slice(0, k) + tx.slice(k).split('').map((c) => c === ' ' ? ' ' : CH[(Math.random() * CH.length) | 0]).join('');
-          if (p < 1) requestAnimationFrame(tick);
-          else el.textContent = tx;
-        })(t0);
-      }).observe(el, { attributes: true, attributeFilter: ['class'] });
-    });
-  }
-
-  // Hero particle canvas
+  // Hero particle canvas (deferred post-first-paint, 30fps capped, low O(n^2) cost)
   const cv = $('#pc');
   if (cv && !rm && cv.getContext) {
-    const x = cv.getContext('2d');
-    const hero = cv.parentElement;
-    let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), ps = [], mx = -999, my = -999, vis = true, col = '200,93,56', f = 0;
-    const resize = () => {
-      w = hero.clientWidth;
-      h = hero.clientHeight;
-      cv.width = w * dpr;
-      cv.height = h * dpr;
-      x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = w < 600 ? 22 : Math.min(58, Math.round(w / 22));
-      ps = Array.from({ length: n }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h * 0.85,
-        vx: (Math.random() - 0.5) * 0.35,
-        vy: (Math.random() - 0.5) * 0.35,
-        r: Math.random() * 1.6 + 0.8
-      }));
-    };
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
-    hero.addEventListener('pointermove', (e) => {
-      const r = hero.getBoundingClientRect();
-      mx = e.clientX - r.left;
-      my = e.clientY - r.top;
-    }, { passive: true });
-    hero.addEventListener('pointerleave', () => { mx = my = -999; });
-    try {
-      new IntersectionObserver((es) => { vis = es[0].isIntersecting; }).observe(hero);
-    } catch (e) {}
-    (function draw() {
-      requestAnimationFrame(draw);
-      if (!vis || document.hidden) return;
-      if (f++ % 90 === 0) {
-        const a = getComputedStyle(root).getPropertyValue('--acc').trim();
-        if (/^#/.test(a) && a.length === 7) {
-          col = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16)).join(',');
-        }
+    const startCanvas = () => {
+      refreshAccentRgbCache();
+      const x = cv.getContext('2d', { alpha: true });
+      const hero = cv.parentElement;
+      let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), ps = [], mx = -999, my = -999, vis = true, lastDraw = 0;
+      const resize = () => {
+        w = hero.clientWidth;
+        h = hero.clientHeight;
+        cv.width = Math.round(w * dpr);
+        cv.height = Math.round(h * dpr);
+        x.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const n = w < 600 ? 16 : Math.min(34, Math.round(w / 36));
+        ps = Array.from({ length: n }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h * 0.85,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          r: Math.random() * 1.5 + 0.8
+        }));
+      };
+      resize();
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 150);
+      }, { passive: true });
+      if (fine) {
+        hero.addEventListener('pointermove', (e) => {
+          const r = hero.getBoundingClientRect();
+          mx = e.clientX - r.left;
+          my = e.clientY - r.top;
+        }, { passive: true });
+        hero.addEventListener('pointerleave', () => { mx = my = -999; }, { passive: true });
       }
-      x.clearRect(0, 0, w, h);
-      for (const p of ps) {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-        const dx = mx - p.x, dy = my - p.y, d = Math.hypot(dx, dy);
-        if (d < 140) { p.x -= dx * 0.004; p.y -= dy * 0.004; }
-        x.fillStyle = `rgba(${col},.5)`;
-        x.beginPath();
-        x.arc(p.x, p.y, p.r, 0, 6.283);
-        x.fill();
-      }
-      for (let i = 0; i < ps.length; i++) {
-        for (let j = i + 1; j < ps.length; j++) {
-          const a = ps[i], b = ps[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < 115) {
-            x.strokeStyle = `rgba(${col},${(1 - d / 115) * 0.25})`;
-            x.lineWidth = 1;
-            x.beginPath();
-            x.moveTo(a.x, a.y);
-            x.lineTo(b.x, b.y);
-            x.stroke();
-          }
-        }
-      }
-      if (mx > 0) {
+      try {
+        new IntersectionObserver((es) => { vis = es[0].isIntersecting; }).observe(hero);
+      } catch (e) {}
+      function draw(now) {
+        requestAnimationFrame(draw);
+        if (!vis || document.hidden || (now - lastDraw) < 32) return;
+        lastDraw = now;
+        const col = cachedAccRgb;
+        x.clearRect(0, 0, w, h);
+        x.fillStyle = `rgba(${col},.48)`;
         for (const p of ps) {
-          const d = Math.hypot(mx - p.x, my - p.y);
-          if (d < 150) {
-            x.strokeStyle = `rgba(${col},${(1 - d / 150) * 0.45})`;
-            x.beginPath();
-            x.moveTo(p.x, p.y);
-            x.lineTo(mx, my);
-            x.stroke();
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          if (mx > 0) {
+            const dx = mx - p.x, dy = my - p.y, d2 = dx * dx + dy * dy;
+            if (d2 < 19600) { p.x -= dx * 0.003; p.y -= dy * 0.003; }
+          }
+          x.beginPath();
+          x.arc(p.x, p.y, p.r, 0, 6.283);
+          x.fill();
+        }
+        x.lineWidth = 1;
+        for (let i = 0; i < ps.length; i++) {
+          for (let j = i + 1; j < ps.length; j++) {
+            const a = ps[i], b = ps[j];
+            const dx = a.x - b.x, dy = a.y - b.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 13225) {
+              const d = Math.sqrt(d2);
+              x.strokeStyle = `rgba(${col},${(1 - d / 115) * 0.22})`;
+              x.beginPath();
+              x.moveTo(a.x, a.y);
+              x.lineTo(b.x, b.y);
+              x.stroke();
+            }
           }
         }
       }
-    })();
+      requestAnimationFrame(draw);
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(startCanvas, { timeout: 250 });
+    else setTimeout(startCanvas, 80);
   }
 }
 

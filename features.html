@@ -32,8 +32,10 @@
 <script>(function(){try{var t=localStorage.getItem('adeet_theme');document.documentElement.dataset.theme=(t==='dark')?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="css/style.css" as="style">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap"></noscript>
 <noscript><style>.rv,.ul.rv li,.lead.rv{opacity:1;transform:none;filter:none}</style></noscript>
 </head>
 <body>
@@ -165,7 +167,7 @@
   </div>
 </footer>
 
-<script src="js/api.js"></script>
-<script src="js/app.js"></script>
+<script defer src="js/api.js"></script>
+<script defer src="js/app.js"></script>
 </body>
 </html>
