@@ -41,7 +41,8 @@ function parseModelList(overrideEnv, defaults) {
 export function resolveProviderTimeoutMs() {
   const n = Number(process.env.ADEET_PROVIDER_TIMEOUT_MS || 18000);
   if (!Number.isFinite(n)) return 18000;
-  return Math.max(3000, Math.min(25000, Math.floor(n)));
+  const minMs = (process.env.ADEET_LOCAL_TEST_STORE_DIR || "").trim() ? 100 : 3000;
+  return Math.max(minMs, Math.min(25000, Math.floor(n)));
 }
 
 export function isGeminiConfigured() {
@@ -333,20 +334,42 @@ function logSafeProviderDiag(diag) {
   } catch (_) {}
 }
 
-async function runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta) {
-  const ai = new GoogleGenAI({ httpOptions: { timeout: timeoutMs } });
+function createLinkedAbort(timeoutMs, clientSignal) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
+  const onClientAbort = () => ac.abort(new Error("client_disconnected"));
+  if (clientSignal) {
+    if (clientSignal.aborted) {
+      ac.abort(new Error("client_disconnected"));
+    } else if (typeof clientSignal.addEventListener === "function") {
+      clientSignal.addEventListener("abort", onClientAbort, { once: true });
+    }
+  }
+  return {
+    signal: ac.signal,
+    cleanup() {
+      clearTimeout(timer);
+      if (clientSignal && typeof clientSignal.removeEventListener === "function") {
+        clientSignal.removeEventListener("abort", onClientAbort);
+      }
+    },
+  };
+}
+
+async function runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta, clientSignal) {
+  const ai = new GoogleGenAI({ httpOptions: { timeout: timeoutMs } });
+  const { signal, cleanup } = createLinkedAbort(timeoutMs, clientSignal);
   let emitted = 0;
   try {
     if (stream) {
       const s = await ai.models.generateContentStream({
         model,
         contents,
-        config: { systemInstruction: sys, abortSignal: ac.signal },
+        config: { systemInstruction: sys, abortSignal: signal },
       });
       let full = "";
       for await (const chunk of s) {
+        if (signal.aborted) throw Object.assign(new Error(String(signal.reason || "aborted")), { name: "AbortError" });
         const piece = (chunk && chunk.text) || "";
         if (piece) {
           full += piece;
@@ -360,7 +383,7 @@ async function runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta
     const res = await ai.models.generateContent({
       model,
       contents,
-      config: { systemInstruction: sys, abortSignal: ac.signal },
+      config: { systemInstruction: sys, abortSignal: signal },
     });
     const reply = String((res && res.text) || "").trim();
     if (!reply) throw Object.assign(new Error("empty_response"), { status: 502 });
@@ -369,19 +392,18 @@ async function runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta
     e._emittedChunks = emitted;
     throw e;
   } finally {
-    clearTimeout(timer);
+    cleanup();
   }
 }
 
-async function runGroqAttempt(model, messages, timeoutMs, stream, onDelta) {
+async function runGroqAttempt(model, messages, timeoutMs, stream, onDelta, clientSignal) {
   const baseUrl = String(process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
+  const { signal, cleanup } = createLinkedAbort(timeoutMs, clientSignal);
   let emitted = 0;
   try {
     const r = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
-      signal: ac.signal,
+      signal,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
@@ -399,6 +421,7 @@ async function runGroqAttempt(model, messages, timeoutMs, stream, onDelta) {
       let pending = "";
       let full = "";
       while (true) {
+        if (signal.aborted) throw Object.assign(new Error(String(signal.reason || "aborted")), { name: "AbortError" });
         const { done, value } = await reader.read();
         if (done) break;
         pending += decoder.decode(value, { stream: true });
@@ -447,20 +470,20 @@ async function runGroqAttempt(model, messages, timeoutMs, stream, onDelta) {
     e._emittedChunks = emitted;
     throw e;
   } finally {
-    clearTimeout(timer);
+    cleanup();
   }
 }
 
-async function runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta) {
+async function runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta, clientSignal) {
   const client = new OpenAI({ maxRetries: 0, timeout: timeoutMs });
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
+  const { signal, cleanup } = createLinkedAbort(timeoutMs, clientSignal);
   let emitted = 0;
   try {
     if (stream) {
-      const s = await client.chat.completions.create({ model, messages, stream: true }, { signal: ac.signal });
+      const s = await client.chat.completions.create({ model, messages, stream: true }, { signal });
       let full = "";
       for await (const chunk of s) {
+        if (signal.aborted) throw Object.assign(new Error(String(signal.reason || "aborted")), { name: "AbortError" });
         const piece = (((chunk.choices || [])[0] || {}).delta || {}).content || "";
         if (piece) {
           full += piece;
@@ -471,7 +494,7 @@ async function runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta) {
       if (!full.trim()) throw Object.assign(new Error("empty_response"), { status: 502 });
       return full;
     }
-    const res = await client.chat.completions.create({ model, messages }, { signal: ac.signal });
+    const res = await client.chat.completions.create({ model, messages }, { signal });
     const reply = String((((res && res.choices) || [])[0] || {}).message?.content || "").trim();
     if (!reply) throw Object.assign(new Error("empty_response"), { status: 502 });
     return reply;
@@ -479,11 +502,11 @@ async function runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta) {
     e._emittedChunks = emitted;
     throw e;
   } finally {
-    clearTimeout(timer);
+    cleanup();
   }
 }
 
-async function executeProviderPipeline(body, historyFromStore = [], { stream = false, onDelta = null } = {}) {
+async function executeProviderPipeline(body, historyFromStore = [], { stream = false, onDelta = null, signal = null } = {}) {
   const userText = buildPromptText(body);
   if (!userText) throw Object.assign(new Error("Message cannot be empty."), { statusCode: 400 });
   const images = Array.isArray(body && body.images) ? body.images : [];
@@ -509,21 +532,22 @@ async function executeProviderPipeline(body, historyFromStore = [], { stream = f
     const models = statusInfo.providers[provider].models;
 
     for (const model of models) {
+      if (signal && signal.aborted) break;
       const startedAt = Date.now();
       try {
         let reply = "";
         if (provider === "gemini") {
           const contents = buildGeminiContents(history, userText, images);
-          reply = await runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta);
+          reply = await runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta, signal);
         } else if (provider === "groq") {
           const groqPrompt = images.length
             ? `${userText}\n\n[Note: Image attachment omitted because text-only fallback provider Groq handled this turn.]`
             : userText;
           const messages = buildOpenAIMessages(sys, history, groqPrompt);
-          reply = await runGroqAttempt(model, messages, timeoutMs, stream, onDelta);
+          reply = await runGroqAttempt(model, messages, timeoutMs, stream, onDelta, signal);
         } else {
           const messages = buildOpenAIMessages(sys, history, userText, images);
-          reply = await runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta);
+          reply = await runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta, signal);
         }
 
         const latencyMs = Date.now() - startedAt;
@@ -549,6 +573,16 @@ async function executeProviderPipeline(body, historyFromStore = [], { stream = f
         };
       } catch (e) {
         const latencyMs = Date.now() - startedAt;
+        if (signal && signal.aborted) {
+          attempts.push({
+            provider,
+            model,
+            outcome: "client_disconnected",
+            status: 499,
+            latency_ms: latencyMs,
+          });
+          break;
+        }
         const classified = classifyProviderFailure(e);
         attempts.push({
           provider,
@@ -571,7 +605,7 @@ async function executeProviderPipeline(body, historyFromStore = [], { stream = f
         }
       }
     }
-    if (partialStreamInterrupted) break;
+    if (partialStreamInterrupted || (signal && signal.aborted)) break;
   }
 
   logSafeProviderDiag({
@@ -583,6 +617,13 @@ async function executeProviderPipeline(body, historyFromStore = [], { stream = f
     attempts,
     research_count: researchSources.length,
   });
+
+  if (signal && signal.aborted) {
+    throw Object.assign(
+      new Error("Client disconnected before completion."),
+      { statusCode: 499, code: "CLIENT_DISCONNECTED", provider_attempts: attempts }
+    );
+  }
 
   if (partialStreamInterrupted) {
     throw Object.assign(
@@ -610,6 +651,6 @@ export async function generateChatResponse(body, historyFromStore = []) {
   return executeProviderPipeline(body, historyFromStore, { stream: false });
 }
 
-export async function streamChatResponse(body, historyFromStore = [], onDelta) {
-  return executeProviderPipeline(body, historyFromStore, { stream: true, onDelta });
+export async function streamChatResponse(body, historyFromStore = [], onDelta, options = {}) {
+  return executeProviderPipeline(body, historyFromStore, { stream: true, onDelta, signal: options && options.signal });
 }

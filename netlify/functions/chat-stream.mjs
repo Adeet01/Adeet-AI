@@ -42,15 +42,37 @@ export default async (req) => {
   const historyFromStore = existingConv && Array.isArray(existingConv.messages) ? existingConv.messages : [];
 
   const encoder = new TextEncoder();
+  const disconnectAc = new AbortController();
+  const onReqAbort = () => disconnectAc.abort();
+  if (req.signal) {
+    if (req.signal.aborted) {
+      disconnectAc.abort();
+    } else if (typeof req.signal.addEventListener === "function") {
+      req.signal.addEventListener("abort", onReqAbort, { once: true });
+    }
+  }
+  let streamClosed = false;
+
   const stream = new ReadableStream({
     async start(controller) {
       const sendEvent = (obj) => {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+        if (streamClosed || disconnectAc.signal.aborted) return;
+        try {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+        } catch (_) {
+          streamClosed = true;
+        }
       };
       try {
-        const res = await streamChatResponse(body, historyFromStore, (delta) => {
-          sendEvent({ event: "response_delta", data: { delta } });
-        });
+        const res = await streamChatResponse(
+          body,
+          historyFromStore,
+          (delta) => {
+            sendEvent({ event: "response_delta", data: { delta } });
+          },
+          { signal: disconnectAc.signal }
+        );
+        if (disconnectAc.signal.aborted || streamClosed) return;
         const saved = await upsertChatTurn(
           store,
           user.uid,
@@ -88,8 +110,20 @@ export default async (req) => {
           },
         });
       } finally {
-        controller.close();
+        if (req.signal && typeof req.signal.removeEventListener === "function") {
+          req.signal.removeEventListener("abort", onReqAbort);
+        }
+        if (!streamClosed) {
+          streamClosed = true;
+          try {
+            controller.close();
+          } catch (_) {}
+        }
       }
+    },
+    cancel() {
+      streamClosed = true;
+      disconnectAc.abort();
     },
   });
 
