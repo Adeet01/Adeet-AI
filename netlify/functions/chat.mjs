@@ -59,6 +59,8 @@ export default async (req) => {
       reply: aiRes.reply,
       provider: aiRes.provider,
       model: aiRes.model,
+      fallback_used: Boolean(aiRes.fallback_used),
+      provider_attempts: aiRes.provider_attempts || [],
       chat_id: saved.id,
       conversation_id: saved.id,
       research_sources: aiRes.research_sources || [],
@@ -69,6 +71,7 @@ export default async (req) => {
       status: "error",
       code: e.code || "CHAT_ERROR",
       message: e.message || "Unable to complete chat request.",
+      provider_attempts: e.provider_attempts || [],
     });
   }
 };

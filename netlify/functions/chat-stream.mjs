@@ -71,13 +71,22 @@ export default async (req) => {
             reply: res.reply,
             provider: res.provider,
             model: res.model,
+            fallback_used: Boolean(res.fallback_used),
+            provider_attempts: res.provider_attempts || [],
             chat_id: saved.id,
             conversation_id: saved.id,
             research_sources: res.research_sources || [],
           },
         });
       } catch (e) {
-        sendEvent({ event: "error", data: e.message || "Streaming error" });
+        sendEvent({
+          event: "error",
+          data: {
+            code: e.code || "STREAM_ERROR",
+            message: e.message || "Streaming error",
+            provider_attempts: e.provider_attempts || [],
+          },
+        });
       } finally {
         controller.close();
       }

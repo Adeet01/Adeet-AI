@@ -26,6 +26,16 @@ exports.handler = async (event) => {
     };
   }
 
+  const geminiReady =
+    String(process.env.ADEET_DISABLE_GEMINI || "").toLowerCase() !== "true" &&
+    Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_BASE_URL || process.env.GOOGLE_API_KEY);
+  const groqReady =
+    String(process.env.ADEET_DISABLE_GROQ || "").toLowerCase() !== "true" &&
+    Boolean(process.env.GROQ_API_KEY);
+  const openaiReady =
+    String(process.env.ADEET_DISABLE_OPENAI || "").toLowerCase() !== "true" &&
+    Boolean(process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL);
+
   return jsonResp(200, {
     status: "ok",
     runtime: "netlify-functions-free",
@@ -35,6 +45,24 @@ exports.handler = async (event) => {
     vault_configured: vaultReady,
     auth_mode: "firebase_jwt_and_hmac",
     oauth_platforms: oauthStatus,
+    ai_providers: {
+      order: ["gemini", "groq", "openai"],
+      primary: "gemini",
+      fallback_1: "groq",
+      fallback_2: "openai",
+      gemini: {
+        configured: geminiReady,
+        default_model: (String(process.env.ADEET_GEMINI_MODEL || "").split(",")[0] || "").trim() || "gemini-2.5-flash",
+      },
+      groq: {
+        configured: groqReady,
+        default_model: (String(process.env.ADEET_GROQ_MODEL || "").split(",")[0] || "").trim() || "llama-3.3-70b-versatile",
+      },
+      openai: {
+        configured: openaiReady,
+        default_model: (String(process.env.ADEET_OPENAI_MODEL || "").split(",")[0] || "").trim() || "gpt-4o-mini",
+      },
+    },
     services: {
       search: true,
       gmail: true,
@@ -46,10 +74,10 @@ exports.handler = async (event) => {
       chat_stream: true,
       chats: true,
       ai_gateway_ready: Boolean(
-        process.env.GEMINI_API_KEY ||
-        process.env.OPENAI_API_KEY ||
-        process.env.NETLIFY_AI_GATEWAY_KEY ||
-        process.env.GROQ_API_KEY
+        geminiReady ||
+        groqReady ||
+        openaiReady ||
+        process.env.NETLIFY_AI_GATEWAY_KEY
       ),
       video_studio: false,
       obscura_browser: false,

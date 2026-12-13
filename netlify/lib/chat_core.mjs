@@ -12,13 +12,101 @@ import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import oauthCommon from "./oauth_common.js";
 
-const GEMINI_MODELS = [
+export const PROVIDER_ORDER = ["gemini", "groq", "openai"];
+
+const DEFAULT_GEMINI_MODELS = [
+  "gemini-2.5-flash",
   "gemini-flash-latest",
   "gemini-3-flash-preview",
-  "gemini-3.5-flash",
   "gemini-flash-lite-latest",
 ];
-const OPENAI_MODELS = ["gpt-5.4-nano", "gpt-5.4-mini", "gpt-4o-mini"];
+const DEFAULT_GROQ_MODELS = [
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+];
+const DEFAULT_OPENAI_MODELS = [
+  "gpt-4o-mini",
+  "gpt-5.4-nano",
+  "gpt-5.4-mini",
+];
+
+function parseModelList(overrideEnv, defaults) {
+  const custom = String(overrideEnv || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return Array.from(new Set([...custom, ...defaults]));
+}
+
+export function resolveProviderTimeoutMs() {
+  const n = Number(process.env.ADEET_PROVIDER_TIMEOUT_MS || 18000);
+  if (!Number.isFinite(n)) return 18000;
+  return Math.max(3000, Math.min(25000, Math.floor(n)));
+}
+
+export function isGeminiConfigured() {
+  if (String(process.env.ADEET_DISABLE_GEMINI || "").toLowerCase() === "true") return false;
+  return Boolean(
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_GEMINI_BASE_URL ||
+    process.env.GOOGLE_API_KEY
+  );
+}
+
+export function isGroqConfigured() {
+  if (String(process.env.ADEET_DISABLE_GROQ || "").toLowerCase() === "true") return false;
+  return Boolean(process.env.GROQ_API_KEY);
+}
+
+export function isOpenAIConfigured() {
+  if (String(process.env.ADEET_DISABLE_OPENAI || "").toLowerCase() === "true") return false;
+  return Boolean(process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL);
+}
+
+export function getSafeProviderStatus() {
+  const geminiModels = parseModelList(process.env.ADEET_GEMINI_MODEL, DEFAULT_GEMINI_MODELS);
+  const groqModels = parseModelList(process.env.ADEET_GROQ_MODEL, DEFAULT_GROQ_MODELS);
+  const openaiModels = parseModelList(process.env.ADEET_OPENAI_MODEL, DEFAULT_OPENAI_MODELS);
+  return {
+    order: [...PROVIDER_ORDER],
+    primary: "gemini",
+    fallback_1: "groq",
+    fallback_2: "openai",
+    timeout_ms: resolveProviderTimeoutMs(),
+    providers: {
+      gemini: { configured: isGeminiConfigured(), default_model: geminiModels[0], models: geminiModels },
+      groq: { configured: isGroqConfigured(), default_model: groqModels[0], models: groqModels },
+      openai: { configured: isOpenAIConfigured(), default_model: openaiModels[0], models: openaiModels },
+    },
+  };
+}
+
+export function sanitizeErrorMessage(raw) {
+  let s = String(raw || "provider_error");
+  s = s.replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]");
+  s = s.replace(/\b(AIza[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{12,}|gsk_[A-Za-z0-9_-]{12,})\b/g, "[REDACTED]");
+  s = s.replace(/([?&]key=)[^&\s]+/gi, "$1[REDACTED]");
+  return s.replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+function classifyProviderFailure(err, statusCode = 0) {
+  const st = Number(statusCode || (err && (err.status || err.statusCode)) || 0);
+  const msg = sanitizeErrorMessage(err && err.message ? err.message : err);
+  const name = String((err && err.name) || "");
+  if (name === "TimeoutError" || name === "AbortError" || /timeout|aborted|ETIMEDOUT/i.test(msg)) {
+    return { status: 504, outcome: "timeout", detail: msg || "request_timeout" };
+  }
+  if (st === 429 || /rate.?limit|quota|too many requests|429/i.test(msg)) {
+    return { status: 429, outcome: "rate_limited", detail: msg || "rate_limited" };
+  }
+  if (st === 401 || st === 403 || /api.?key|unauthorized|forbidden|permission/i.test(msg)) {
+    return { status: st || 401, outcome: "auth_failed", detail: msg || "auth_failed" };
+  }
+  if (st === 404 || /not found|unsupported model/i.test(msg)) {
+    return { status: 404, outcome: "model_unavailable", detail: msg || "model_unavailable" };
+  }
+  return { status: st || 502, outcome: "upstream_error", detail: msg || "upstream_error" };
+}
 
 export function corsInit(status = 200, extraHeaders = {}) {
   return {
@@ -221,14 +309,181 @@ function buildGeminiContents(history, userText, images) {
   return contents;
 }
 
-function buildOpenAIMessages(systemPrompt, history, userText) {
+function buildOpenAIMessages(systemPrompt, history, userText, images = []) {
   const msgs = [{ role: "system", content: systemPrompt }];
   for (const h of history) msgs.push({ role: h.role, content: h.content });
-  msgs.push({ role: "user", content: userText });
+  if (Array.isArray(images) && images.length) {
+    const parts = [{ type: "text", text: userText }];
+    for (const im of images.slice(0, 4)) {
+      if (im && im.data) {
+        const mime = im.mime_type || "image/png";
+        parts.push({ type: "image_url", image_url: { url: `data:${mime};base64,${im.data}` } });
+      }
+    }
+    msgs.push({ role: "user", content: parts });
+  } else {
+    msgs.push({ role: "user", content: userText });
+  }
   return msgs;
 }
 
-export async function generateChatResponse(body, historyFromStore = []) {
+function logSafeProviderDiag(diag) {
+  try {
+    console.info(JSON.stringify(Object.assign({ event: "adeet_chat_provider_diag" }, diag)));
+  } catch (_) {}
+}
+
+async function runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta) {
+  const ai = new GoogleGenAI({ httpOptions: { timeout: timeoutMs } });
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
+  let emitted = 0;
+  try {
+    if (stream) {
+      const s = await ai.models.generateContentStream({
+        model,
+        contents,
+        config: { systemInstruction: sys, abortSignal: ac.signal },
+      });
+      let full = "";
+      for await (const chunk of s) {
+        const piece = (chunk && chunk.text) || "";
+        if (piece) {
+          full += piece;
+          emitted += 1;
+          if (onDelta) onDelta(piece);
+        }
+      }
+      if (!full.trim()) throw Object.assign(new Error("empty_response"), { status: 502 });
+      return full;
+    }
+    const res = await ai.models.generateContent({
+      model,
+      contents,
+      config: { systemInstruction: sys, abortSignal: ac.signal },
+    });
+    const reply = String((res && res.text) || "").trim();
+    if (!reply) throw Object.assign(new Error("empty_response"), { status: 502 });
+    return reply;
+  } catch (e) {
+    e._emittedChunks = emitted;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runGroqAttempt(model, messages, timeoutMs, stream, onDelta) {
+  const baseUrl = String(process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
+  let emitted = 0;
+  try {
+    const r = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      signal: ac.signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({ model, messages, stream: Boolean(stream) }),
+    });
+    if (!r.ok) {
+      const errBody = await r.text().catch(() => "");
+      throw Object.assign(new Error(`http_${r.status}: ${sanitizeErrorMessage(errBody)}`), { status: r.status });
+    }
+    const ctype = (r.headers && r.headers.get("content-type")) || "";
+    if (stream && r.body && (ctype.includes("event-stream") || typeof r.body.getReader === "function")) {
+      const reader = r.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let pending = "";
+      let full = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split(/\r?\n/);
+        pending = lines.pop() || "";
+        for (const line of lines) {
+          const t = line.trim();
+          if (!t.startsWith("data:")) continue;
+          const payloadStr = t.slice(5).trim();
+          if (!payloadStr || payloadStr === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(payloadStr);
+            const piece = (((parsed.choices || [])[0] || {}).delta || {}).content || "";
+            if (piece) {
+              full += piece;
+              emitted += 1;
+              if (onDelta) onDelta(piece);
+            }
+          } catch (_) {}
+        }
+      }
+      pending += decoder.decode();
+      if (pending.trim().startsWith("data:")) {
+        const payloadStr = pending.trim().slice(5).trim();
+        if (payloadStr && payloadStr !== "[DONE]") {
+          try {
+            const parsed = JSON.parse(payloadStr);
+            const piece = (((parsed.choices || [])[0] || {}).delta || {}).content || "";
+            if (piece) {
+              full += piece;
+              emitted += 1;
+              if (onDelta) onDelta(piece);
+            }
+          } catch (_) {}
+        }
+      }
+      if (full.trim()) return full;
+      throw Object.assign(new Error("empty_stream"), { status: 502 });
+    }
+    const d = await r.json();
+    const reply = String((((d.choices || [])[0] || {}).message || {}).content || "").trim();
+    if (!reply) throw Object.assign(new Error("empty_response"), { status: 502 });
+    if (stream && onDelta) onDelta(reply);
+    return reply;
+  } catch (e) {
+    e._emittedChunks = emitted;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta) {
+  const client = new OpenAI({ maxRetries: 0, timeout: timeoutMs });
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(new Error("timeout")), timeoutMs);
+  let emitted = 0;
+  try {
+    if (stream) {
+      const s = await client.chat.completions.create({ model, messages, stream: true }, { signal: ac.signal });
+      let full = "";
+      for await (const chunk of s) {
+        const piece = (((chunk.choices || [])[0] || {}).delta || {}).content || "";
+        if (piece) {
+          full += piece;
+          emitted += 1;
+          if (onDelta) onDelta(piece);
+        }
+      }
+      if (!full.trim()) throw Object.assign(new Error("empty_response"), { status: 502 });
+      return full;
+    }
+    const res = await client.chat.completions.create({ model, messages }, { signal: ac.signal });
+    const reply = String((((res && res.choices) || [])[0] || {}).message?.content || "").trim();
+    if (!reply) throw Object.assign(new Error("empty_response"), { status: 502 });
+    return reply;
+  } catch (e) {
+    e._emittedChunks = emitted;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function executeProviderPipeline(body, historyFromStore = [], { stream = false, onDelta = null } = {}) {
   const userText = buildPromptText(body);
   if (!userText) throw Object.assign(new Error("Message cannot be empty."), { statusCode: 400 });
   const images = Array.isArray(body && body.images) ? body.images : [];
@@ -237,142 +492,124 @@ export async function generateChatResponse(body, historyFromStore = []) {
     ? await runLiveResearch(body.message || userText)
     : [];
   const sys = buildSystemPrompt(body && body.mode, researchSources);
-  const providerErrors = [];
 
-  // 1) Try Netlify AI Gateway / configured Gemini
-  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_BASE_URL || process.env.GOOGLE_API_KEY) {
-    const ai = new GoogleGenAI({});
-    const contents = buildGeminiContents(history, userText, images);
-    for (const model of GEMINI_MODELS) {
+  const timeoutMs = resolveProviderTimeoutMs();
+  const statusInfo = getSafeProviderStatus();
+  const attempts = [];
+  let hasAnyConfigured = false;
+  let partialStreamInterrupted = false;
+
+  // Strict Primary -> Fallback 1 -> Fallback 2 order: Gemini -> Groq -> OpenAI
+  for (const provider of PROVIDER_ORDER) {
+    if (provider === "gemini" && !statusInfo.providers.gemini.configured) continue;
+    if (provider === "groq" && !statusInfo.providers.groq.configured) continue;
+    if (provider === "openai" && !statusInfo.providers.openai.configured) continue;
+
+    hasAnyConfigured = true;
+    const models = statusInfo.providers[provider].models;
+
+    for (const model of models) {
+      const startedAt = Date.now();
       try {
-        const res = await ai.models.generateContent({
+        let reply = "";
+        if (provider === "gemini") {
+          const contents = buildGeminiContents(history, userText, images);
+          reply = await runGeminiAttempt(model, contents, sys, timeoutMs, stream, onDelta);
+        } else if (provider === "groq") {
+          const groqPrompt = images.length
+            ? `${userText}\n\n[Note: Image attachment omitted because text-only fallback provider Groq handled this turn.]`
+            : userText;
+          const messages = buildOpenAIMessages(sys, history, groqPrompt);
+          reply = await runGroqAttempt(model, messages, timeoutMs, stream, onDelta);
+        } else {
+          const messages = buildOpenAIMessages(sys, history, userText, images);
+          reply = await runOpenAIAttempt(model, messages, timeoutMs, stream, onDelta);
+        }
+
+        const latencyMs = Date.now() - startedAt;
+        const attemptRecord = { provider, model, outcome: "success", status: 200, latency_ms: latencyMs };
+        attempts.push(attemptRecord);
+        const fallbackUsed = provider !== "gemini" || attempts.length > 1;
+        logSafeProviderDiag({
+          streaming: stream,
+          provider,
           model,
-          contents,
-          config: { systemInstruction: sys },
+          fallback_used: fallbackUsed,
+          fallback_count: attempts.length - 1,
+          attempts,
+          research_count: researchSources.length,
         });
-        const reply = String((res && res.text) || "").trim();
-        if (reply) return { reply, provider: "gemini", model, research_sources: researchSources };
+        return {
+          reply,
+          provider,
+          model,
+          fallback_used: fallbackUsed,
+          provider_attempts: attempts,
+          research_sources: researchSources,
+        };
       } catch (e) {
-        providerErrors.push(`gemini/${model}:${String((e && (e.status || e.message)) || "err").slice(0, 60)}`);
+        const latencyMs = Date.now() - startedAt;
+        const classified = classifyProviderFailure(e);
+        attempts.push({
+          provider,
+          model,
+          outcome: classified.outcome,
+          status: classified.status,
+          latency_ms: latencyMs,
+        });
+        if (e && e._emittedChunks > 0) {
+          partialStreamInterrupted = true;
+          break;
+        }
+        // Fail fast to next provider on timeout, invalid auth, or account-wide rate limit
+        if (
+          classified.outcome === "timeout" ||
+          classified.outcome === "auth_failed" ||
+          classified.outcome === "rate_limited"
+        ) {
+          break;
+        }
       }
     }
+    if (partialStreamInterrupted) break;
   }
 
-  // 2) Try OpenAI via Netlify AI Gateway / configured OpenAI key
-  if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) {
-    const client = new OpenAI();
-    const messages = buildOpenAIMessages(sys, history, userText);
-    for (const model of OPENAI_MODELS) {
-      try {
-        const res = await client.chat.completions.create({ model, messages });
-        const reply = String((res && res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || "").trim();
-        if (reply) return { reply, provider: "openai", model, research_sources: researchSources };
-      } catch (e) {
-        providerErrors.push(`openai/${model}:${String((e && (e.status || e.message)) || "err").slice(0, 60)}`);
-      }
-    }
+  logSafeProviderDiag({
+    streaming: stream,
+    provider: null,
+    model: null,
+    fallback_used: attempts.length > 0,
+    fallback_count: attempts.length,
+    attempts,
+    research_count: researchSources.length,
+  });
+
+  if (partialStreamInterrupted) {
+    throw Object.assign(
+      new Error("AI response stream interrupted before completion."),
+      { statusCode: 502, code: "AI_STREAM_INTERRUPTED", provider_attempts: attempts }
+    );
   }
 
-  // 3) Optional Groq env fallback if configured
-  if (process.env.GROQ_API_KEY) {
-    try {
-      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: buildOpenAIMessages(sys, history, userText),
-        }),
-      });
-      if (r.ok) {
-        const d = await r.json();
-        const reply = String((((d.choices || [])[0] || {}).message || {}).content || "").trim();
-        if (reply) return { reply, provider: "groq", model: "llama-3.3-70b-versatile", research_sources: researchSources };
-      } else {
-        providerErrors.push(`groq:http_${r.status}`);
-      }
-    } catch (e) {
-      providerErrors.push(`groq:${String((e && e.message) || "err").slice(0, 60)}`);
-    }
-  }
-
-  const hasAnyEnv = Boolean(
-    process.env.GEMINI_API_KEY ||
-    process.env.GOOGLE_GEMINI_BASE_URL ||
-    process.env.GOOGLE_API_KEY ||
-    process.env.OPENAI_API_KEY ||
-    process.env.OPENAI_BASE_URL ||
-    process.env.GROQ_API_KEY
-  );
-  const detail = !hasAnyEnv
-    ? "No AI provider credentials active in serverless runtime (configure GEMINI_API_KEY, OPENAI_API_KEY, or GROQ_API_KEY in Netlify site environment variables, or enable Netlify AI Gateway)."
-    : `Configured AI providers failed (${providerErrors.slice(0, 3).join("; ")}).`;
+  const allRateLimited = attempts.length > 0 && attempts.every((a) => a.outcome === "rate_limited");
+  const detail = !hasAnyConfigured
+    ? "No AI provider credentials active in serverless runtime (configure secret server-side GEMINI_API_KEY, GROQ_API_KEY, or OPENAI_API_KEY, or enable Netlify AI Gateway)."
+    : `All configured AI providers failed (${attempts.map((a) => `${a.provider}/${a.model}:${a.outcome}`).slice(0, 5).join(", ")}).`;
 
   throw Object.assign(
     new Error(detail),
-    { statusCode: 503, code: "AI_PROVIDER_UNAVAILABLE" }
+    {
+      statusCode: allRateLimited ? 429 : 503,
+      code: allRateLimited ? "AI_RATE_LIMITED" : "AI_PROVIDER_UNAVAILABLE",
+      provider_attempts: attempts,
+    }
   );
 }
 
+export async function generateChatResponse(body, historyFromStore = []) {
+  return executeProviderPipeline(body, historyFromStore, { stream: false });
+}
+
 export async function streamChatResponse(body, historyFromStore = [], onDelta) {
-  const userText = buildPromptText(body);
-  if (!userText) throw Object.assign(new Error("Message cannot be empty."), { statusCode: 400 });
-  const images = Array.isArray(body && body.images) ? body.images : [];
-  const history = normalizeHistory((body && Array.isArray(body.history) && body.history.length) ? body.history : historyFromStore);
-  const researchSources = (body && (body.web_search_enabled || body.research_required) && !images.length)
-    ? await runLiveResearch(body.message || userText)
-    : [];
-  const sys = buildSystemPrompt(body && body.mode, researchSources);
-
-  // 1) Stream via Google Gemini
-  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_BASE_URL || process.env.GOOGLE_API_KEY) {
-    const ai = new GoogleGenAI({});
-    const contents = buildGeminiContents(history, userText, images);
-    for (const model of GEMINI_MODELS) {
-      try {
-        const stream = await ai.models.generateContentStream({
-          model,
-          contents,
-          config: { systemInstruction: sys },
-        });
-        let full = "";
-        for await (const chunk of stream) {
-          const piece = (chunk && chunk.text) || "";
-          if (piece) {
-            full += piece;
-            if (onDelta) onDelta(piece);
-          }
-        }
-        if (full.trim()) return { reply: full, provider: "gemini", model, research_sources: researchSources };
-      } catch (_) {}
-    }
-  }
-
-  // 2) Fallback stream via OpenAI
-  if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) {
-    const client = new OpenAI();
-    const messages = buildOpenAIMessages(sys, history, userText);
-    for (const model of OPENAI_MODELS) {
-      try {
-        const stream = await client.chat.completions.create({ model, messages, stream: true });
-        let full = "";
-        for await (const chunk of stream) {
-          const piece = (((chunk.choices || [])[0] || {}).delta || {}).content || "";
-          if (piece) {
-            full += piece;
-            if (onDelta) onDelta(piece);
-          }
-        }
-        if (full.trim()) return { reply: full, provider: "openai", model, research_sources: researchSources };
-      } catch (_) {}
-    }
-  }
-
-  // 3) Final fallback to non-streaming call (including optional Groq)
-  const fallback = await generateChatResponse(body, historyFromStore);
-  if (fallback.reply && onDelta) onDelta(fallback.reply);
-  return fallback;
+  return executeProviderPipeline(body, historyFromStore, { stream: true, onDelta });
 }
