@@ -12,6 +12,7 @@ import {
   upsertChatTurn,
   verifyWebCaller,
 } from "../lib/chat_core.mjs";
+import { getUserKeysStore, loadUserKeyVault } from "../lib/user_keys.mjs";
 
 export default async (req) => {
   if (req.method === "OPTIONS") return preflightResponse();
@@ -36,10 +37,36 @@ export default async (req) => {
   }
 
   const chatId = String(body.chat_id || body.conversation_id || "").trim() || `conv_${Date.now()}`;
-  const store = await getChatsStore();
-  const existingChats = await loadUserChats(store, user.uid);
-  const existingConv = existingChats.find((c) => c.id === chatId && !c.deleted_at);
-  const historyFromStore = existingConv && Array.isArray(existingConv.messages) ? existingConv.messages : [];
+  let store;
+  let historyFromStore = [];
+  let userKeys;
+  try {
+    store = await getChatsStore();
+    const existingChats = await loadUserChats(store, user.uid);
+    const existingConv = existingChats.find((c) => c.id === chatId && !c.deleted_at);
+    historyFromStore = existingConv && Array.isArray(existingConv.messages) ? existingConv.messages : [];
+
+    const keysStore = await getUserKeysStore();
+    userKeys = await loadUserKeyVault(keysStore, user.uid);
+    const hasEnabledUserKey = ["gemini", "groq", "openai"].some(
+      (p) => userKeys.keys && userKeys.keys[p] && userKeys.keys[p].api_key && !(userKeys.disabled && userKeys.disabled[p])
+    );
+    if (!hasEnabledUserKey) {
+      return jsonResponse(400, {
+        status: "error",
+        code: "USER_API_KEY_REQUIRED",
+        setup_required: true,
+        message: "No AI provider API key is configured for your account. Open Settings and add your Google Gemini, Groq, or OpenAI API key to start chatting.",
+        provider_attempts: [],
+      });
+    }
+  } catch (e) {
+    return jsonResponse(e.statusCode || 500, {
+      status: "error",
+      code: e.code || "KEY_VAULT_ERROR",
+      message: e.message || "Failed to load user AI configuration.",
+    });
+  }
 
   const encoder = new TextEncoder();
   const disconnectAc = new AbortController();
@@ -70,7 +97,7 @@ export default async (req) => {
           (delta) => {
             sendEvent({ event: "response_delta", data: { delta } });
           },
-          { signal: disconnectAc.signal }
+          { signal: disconnectAc.signal, userKeys }
         );
         if (disconnectAc.signal.aborted || streamClosed) return;
         const saved = await upsertChatTurn(
@@ -105,6 +132,7 @@ export default async (req) => {
           event: "error",
           data: {
             code: e.code || "STREAM_ERROR",
+            setup_required: Boolean(e.setup_required),
             message: e.message || "Streaming error",
             provider_attempts: e.provider_attempts || [],
           },

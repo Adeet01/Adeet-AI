@@ -11,6 +11,7 @@ import {
   upsertChatTurn,
   verifyWebCaller,
 } from "../lib/chat_core.mjs";
+import { getUserKeysStore, loadUserKeyVault } from "../lib/user_keys.mjs";
 
 export default async (req) => {
   if (req.method === "OPTIONS") return preflightResponse();
@@ -38,7 +39,9 @@ export default async (req) => {
     const existingConv = existingChats.find((c) => c.id === chatId && !c.deleted_at);
     const historyFromStore = existingConv && Array.isArray(existingConv.messages) ? existingConv.messages : [];
 
-    const aiRes = await generateChatResponse(body, historyFromStore);
+    const keysStore = await getUserKeysStore();
+    const userKeys = await loadUserKeyVault(keysStore, user.uid);
+    const aiRes = await generateChatResponse(body, historyFromStore, { userKeys });
     const saved = await upsertChatTurn(
       store,
       user.uid,
@@ -70,6 +73,7 @@ export default async (req) => {
     return jsonResponse(status, {
       status: "error",
       code: e.code || "CHAT_ERROR",
+      setup_required: Boolean(e.setup_required),
       message: e.message || "Unable to complete chat request.",
       provider_attempts: e.provider_attempts || [],
     });

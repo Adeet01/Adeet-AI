@@ -92,6 +92,16 @@
   to = "/.netlify/functions/chats"
   status = 200
 
+[[redirects]]
+  from = "/api/keys/*"
+  to = "/.netlify/functions/keys/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/keys"
+  to = "/.netlify/functions/keys"
+  status = 200
+
 # Clean URLs
 [[redirects]]
   from = "/download"

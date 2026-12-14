@@ -43,6 +43,9 @@ exports.handler = async (event) => {
     production_backend_url: DEFAULT_BACKEND_ORIGIN,
     database: "netlify-blobs",
     vault_configured: vaultReady,
+    key_architecture: "per_user_byok_aes256_gcm",
+    per_user_keys_supported: true,
+    keys_endpoint: "/api/keys",
     auth_mode: "firebase_jwt_and_hmac",
     oauth_platforms: oauthStatus,
     ai_providers: {
@@ -50,6 +53,7 @@ exports.handler = async (event) => {
       primary: "gemini",
       fallback_1: "groq",
       fallback_2: "openai",
+      key_scope: "per_user_encrypted_vault",
       gemini: {
         configured: geminiReady,
         default_model: (String(process.env.ADEET_GEMINI_MODEL || "").split(",")[0] || "").trim() || "gemini-2.5-flash",
@@ -73,6 +77,8 @@ exports.handler = async (event) => {
       chat: true,
       chat_stream: true,
       chats: true,
+      keys: true,
+      per_user_keys_ready: vaultReady,
       ai_gateway_ready: Boolean(
         geminiReady ||
         groqReady ||
