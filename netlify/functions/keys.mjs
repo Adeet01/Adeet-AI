@@ -84,6 +84,31 @@ export default async (req) => {
         return jsonResponse(400, { status: "error", message: "Invalid JSON request body." });
       }
 
+      const action = String(body.action || "").trim().toLowerCase();
+      if (req.method === "POST" && (action === "delete" || action === "delete_all")) {
+        const delTarget = VALID_PROVIDERS.includes(subPath)
+          ? subPath
+          : String(body.provider || "").trim().toLowerCase();
+        if (action === "delete_all" && !delTarget) {
+          const cleared = await deleteAllUserKeys(store, user.uid);
+          return jsonResponse(200, {
+            status: "success",
+            deleted_all: true,
+            ...toSafeKeySummary(cleared),
+          });
+        }
+        if (VALID_PROVIDERS.includes(delTarget)) {
+          const res = await deleteUserProviderKey(store, user.uid, delTarget);
+          return jsonResponse(200, {
+            status: "success",
+            provider: delTarget,
+            deleted: res.existed,
+            ...toSafeKeySummary(res.vault),
+          });
+        }
+        return jsonResponse(404, { status: "error", message: "Unknown provider target." });
+      }
+
       if (subPath === "preferences") {
         const updated = await updateUserKeyPreferences(store, user.uid, {
           provider_order: body.provider_order,
