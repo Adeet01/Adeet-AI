@@ -131,24 +131,17 @@ exports.handler = async (event) => {
       const role = String(body.account_role || "brand").toLowerCase() === "personal" ? "personal" : "brand";
       if (!topic) return jsonResp(400, { status: "error", message: "Provide a topic to generate Instagram content." });
 
-      const [{ generateChatResponse }, { getUserKeysStore, loadUserKeyVault }] = await Promise.all([
-        import("../lib/chat_core.mjs"),
-        import("../lib/user_keys.mjs"),
-      ]);
-      const keysStore = await getUserKeysStore();
-      const userKeys = await loadUserKeyVault(keysStore, user.uid);
+      const { generateWithUserAiCjs } = require("../lib/ai_bridge_cjs");
       const prompt =
         "Return ONLY valid JSON with keys: hook, caption, hashtags (array of 8-15 tags without #), image_brief, video_script (array of {scene, visual, narration, duration_sec}), alt_text, posting_notes.\n" +
         `Account mode: ${role === "personal" ? "Personal (My Instagram - manual upload)" : "Brand (Adeet AI Professional)"}\n` +
         `Format: ${kind}\nTone: ${body.tone || "modern, authentic"}\nAudience: ${body.audience || "developers & creators"}\nCTA: ${body.cta || "Try Adeet AI"}\nTopic: ${topic}\n`;
-      let aiRes;
-      try {
-        aiRes = await generateChatResponse({ message: prompt, mode: "creative" }, [], { userKeys });
-      } catch (aiErr) {
-        return jsonResp(aiErr.statusCode || 400, {
+      const aiRes = await generateWithUserAiCjs(user.uid, prompt, "creative");
+      if (!aiRes || aiRes.status !== "success") {
+        return jsonResp((aiRes && aiRes.httpStatus) || 400, {
           status: "error",
-          code: aiErr.code || "AI_PROVIDER_UNAVAILABLE",
-          message: aiErr.message || "Configure your Gemini, Groq, or OpenAI API key in Settings to generate real Instagram content.",
+          code: (aiRes && aiRes.code) || "AI_PROVIDER_UNAVAILABLE",
+          message: (aiRes && aiRes.message) || "Configure your Gemini, Groq, or OpenAI API key in Settings to generate real Instagram content.",
         });
       }
       let generated = {};

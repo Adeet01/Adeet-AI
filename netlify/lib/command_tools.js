@@ -3,6 +3,7 @@
  */
 
 const { getValidAccessToken, listUserAccounts, resolveAccountCapabilities } = require("./oauth_common");
+const { generateWithUserAiCjs } = require("./ai_bridge_cjs");
 const {
   appendHistory,
   decideApproval,
@@ -84,19 +85,13 @@ async function resolveIntent(event, store, user, text, { allowAiClassifier = tru
 
   if (allowAiClassifier) {
     try {
-      const [{ generateChatResponse }, { getUserKeysStore, loadUserKeyVault }] = await Promise.all([
-        import("./chat_core.mjs"),
-        import("./user_keys.mjs"),
-      ]);
-      const keysStore = await getUserKeysStore();
-      const userKeys = await loadUserKeyVault(keysStore, user.uid);
       const prompt =
         'Classify if the user wants one tool below. Return ONLY JSON: {"tool":"<name or null>","args":{}}.\n' +
         `Context: ${JSON.stringify(ctx)}\n` +
         `Tools: ${JSON.stringify(UNIFIED_TOOLS)}\n` +
         `Input: ${raw}`;
-      const ai = await generateChatResponse({ message: prompt, mode: "normal" }, [], { userKeys });
-      if (ai && ai.reply) {
+      const ai = await generateWithUserAiCjs(user.uid, prompt, "normal");
+      if (ai && ai.status === "success" && ai.reply) {
         const s = ai.reply.indexOf("{");
         const e = ai.reply.lastIndexOf("}");
         if (s !== -1 && e > s) {
@@ -157,22 +152,15 @@ async function executeUnifiedTool(event, store, user, toolName, args = {}, { sou
     const [p, b] = await Promise.all([listUserAccounts(store, user.uid, "instagram_personal"), listUserAccounts(store, user.uid, "instagram")]);
     res = { status: "success", my_instagram: p, brand_instagram: b };
   } else if (toolName === "instagram_create_caption" || toolName === "instagram_generate_content") {
-    try {
-      const [{ generateChatResponse }, { getUserKeysStore, loadUserKeyVault }] = await Promise.all([
-        import("./chat_core.mjs"),
-        import("./user_keys.mjs"),
-      ]);
-      const keysStore = await getUserKeysStore();
-      const userKeys = await loadUserKeyVault(keysStore, user.uid);
-      const role = args.account_role === "personal" ? "personal" : "brand";
-      const ai = await generateChatResponse({
-        message: `Generate an Instagram caption & 10 hashtags for ${role} account about: ${args.topic}`,
-        mode: "creative",
-      }, [], { userKeys });
-      res = { status: "success", account_role: role, caption: ai.reply, provider: ai.provider };
-    } catch (aiErr) {
-      res = { status: "error", code: aiErr.code || "AI_PROVIDER_UNAVAILABLE", message: aiErr.message || "Configure your AI key in Settings." };
-    }
+    const role = args.account_role === "personal" ? "personal" : "brand";
+    const ai = await generateWithUserAiCjs(
+      user.uid,
+      `Generate an Instagram caption & 10 hashtags for ${role} account about: ${args.topic}`,
+      "creative"
+    );
+    res = ai && ai.status === "success"
+      ? { status: "success", account_role: role, caption: ai.reply, provider: ai.provider }
+      : { status: "error", code: (ai && ai.code) || "AI_PROVIDER_UNAVAILABLE", message: (ai && ai.message) || "Configure your AI key in Settings." };
   } else if (toolName === "instagram_create_video_draft") {
     const items = await listCalendar(store, user.uid);
     const entry = {

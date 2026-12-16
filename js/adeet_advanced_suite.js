@@ -35,10 +35,51 @@
     return `<span class="adeet-badge ${map[s] || ''}">${esc(s.toUpperCase())}</span>`;
   }
 
+  function isBlockingLoadError(res) {
+    if (!res || res.status === 'success') return false;
+    return res.httpStatus === 401
+      || res.error_code === 'AUTH_REQUIRED'
+      || res.error_code === 'BACKEND_ROUTE_NOT_DEPLOYED';
+  }
+
+  function renderAuthOrErrorCard(body, title, res, retryFn) {
+    const isAuth = res && (res.httpStatus === 401 || res.error_code === 'AUTH_REQUIRED');
+    const msg = (res && res.message) || (isAuth ? 'Sign in to Adeet AI (valid Bearer session required).' : 'Service temporarily unavailable.');
+    body.innerHTML = `
+      <div class="adeet-glass-card">
+        <b>${esc(title)}</b>
+        <p style="font-size:12.5px;color:var(--mute);margin:8px 0">${esc(msg)}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          ${isAuth ? '<button type="button" class="adeet-btn primary" id="btnAdvSignInRefresh">Sign In / Refresh Session</button>' : ''}
+          <button type="button" class="adeet-btn" id="btnAdvRetryLoad">Retry</button>
+        </div>
+      </div>`;
+    const authBtn = document.getElementById('btnAdvSignInRefresh');
+    if (authBtn) {
+      authBtn.onclick = () => {
+        const closeBtn = document.getElementById('btnCloseAdeetSuite');
+        if (closeBtn) closeBtn.click();
+        else {
+          const bd = document.getElementById('adeetSuiteBackdrop');
+          if (bd) bd.classList.remove('open');
+        }
+        if (typeof window.openAuthScreen === 'function') {
+          window.openAuthScreen('signin', 'Sign in once to refresh your Adeet AI session.', true);
+        } else if (typeof window.AdeetSuiteOpenTab === 'function') {
+          window.AdeetSuiteOpenTab('social');
+        }
+      };
+    }
+    const retryBtn = document.getElementById('btnAdvRetryLoad');
+    if (retryBtn && typeof retryFn === 'function') {
+      retryBtn.onclick = () => retryFn();
+    }
+  }
+
   async function renderInstagramStudioTab(body, apiJson) {
     const over = await apiJson('/api/studio/instagram/overview');
     if (over.status !== 'success') {
-      body.innerHTML = `<div class="adeet-glass-card"><b>Instagram Studio Unavailable</b><p style="font-size:12.5px;color:var(--mute)">${esc(over.message || 'Sign in to access Instagram Studio.')}</p></div>`;
+      renderAuthOrErrorCard(body, 'Instagram Studio Unavailable', over, () => renderInstagramStudioTab(body, apiJson));
       return;
     }
 
@@ -320,8 +361,12 @@
   }
 
   async function renderSmartHomeTab(body, apiJson) {
-    const [st, devsRes, roomsRes, fanCompat, histRes] = await Promise.all([
-      apiJson('/api/smart-home/status'),
+    const st = await apiJson('/api/smart-home/status');
+    if (isBlockingLoadError(st)) {
+      renderAuthOrErrorCard(body, 'Smart Home Unavailable', st, () => renderSmartHomeTab(body, apiJson));
+      return;
+    }
+    const [devsRes, roomsRes, fanCompat, histRes] = await Promise.all([
       apiJson('/api/smart-home/devices'),
       apiJson('/api/smart-home/rooms'),
       apiJson('/api/smart-home/fans/compatibility'),
@@ -489,10 +534,12 @@
   }
 
   async function renderAutomationCenterTab(body, apiJson) {
-    const [rulesRes, histRes] = await Promise.all([
-      apiJson('/api/automation/rules'),
-      apiJson('/api/automation/history?limit=25'),
-    ]);
+    const rulesRes = await apiJson('/api/automation/rules');
+    if (isBlockingLoadError(rulesRes)) {
+      renderAuthOrErrorCard(body, 'Automation Center Unavailable', rulesRes, () => renderAutomationCenterTab(body, apiJson));
+      return;
+    }
+    const histRes = await apiJson('/api/automation/history?limit=25');
     const rules = rulesRes.rules || [];
     const history = histRes.history || [];
 
@@ -582,6 +629,10 @@
 
   async function renderApprovalCenterTab(body, apiJson) {
     const res = await apiJson('/api/automation/approvals');
+    if (isBlockingLoadError(res)) {
+      renderAuthOrErrorCard(body, 'Approval Center Unavailable', res, () => renderApprovalCenterTab(body, apiJson));
+      return;
+    }
     const items = res.approvals || [];
     body.innerHTML = `
       <div class="adeet-glass-card">
