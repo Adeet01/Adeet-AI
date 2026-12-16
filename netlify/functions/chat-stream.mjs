@@ -91,6 +91,34 @@ export default async (req) => {
         }
       };
       try {
+        if (body.enable_commands !== false) {
+          const [{ default: oauthCommon }, { default: cmdTools }] = await Promise.all([
+            import("../lib/oauth_common.js"),
+            import("../lib/command_tools.js"),
+          ]);
+          const advStore = await oauthCommon.getStoreAdapter({});
+          const intent = await cmdTools.resolveIntent(req, advStore, user, body.message || "", { allowAiClassifier: false });
+          if (intent) {
+            const cmdRes = await cmdTools.executeUnifiedTool(req, advStore, user, intent.tool, intent.args || {}, { source: body.source || "chat", confirmed: Boolean(body.confirmed) });
+            const cmdReply = cmdRes.message || cmdRes.caption || `${intent.tool}: ${cmdRes.status}`;
+            sendEvent({ event: "response_delta", data: { delta: cmdReply } });
+            const saved = await upsertChatTurn(store, user.uid, chatId, String(body.message || "").slice(0, 48), String(body.message || ""), cmdReply, { client_msg_id: body.client_msg_id || null, mode: body.mode || "normal", provider: "Unified Command Engine", model: intent.tool });
+            sendEvent({
+              event: "response_completed",
+              data: {
+                reply: cmdReply,
+                provider: "Unified Command Engine",
+                model: intent.tool,
+                chat_id: saved.id,
+                conversation_id: saved.id,
+                command_result: cmdRes,
+                requires_confirmation: Boolean(cmdRes.requires_confirmation),
+                approval: cmdRes.approval || null,
+              },
+            });
+            return;
+          }
+        }
         const res = await streamChatResponse(
           body,
           historyFromStore,

@@ -41,6 +41,33 @@ export default async (req) => {
 
     const keysStore = await getUserKeysStore();
     const userKeys = await loadUserKeyVault(keysStore, user.uid);
+    const hasKey = ["gemini", "groq", "openai"].some((p) => userKeys.keys && userKeys.keys[p] && userKeys.keys[p].api_key && !(userKeys.disabled && userKeys.disabled[p]));
+    if (hasKey && body.enable_commands !== false) {
+      try {
+        const [{ default: oauthCommon }, { default: cmdTools }] = await Promise.all([
+          import("../lib/oauth_common.js"),
+          import("../lib/command_tools.js"),
+        ]);
+        const advStore = await oauthCommon.getStoreAdapter({});
+        const intent = await cmdTools.resolveIntent(req, advStore, user, body.message || "", { allowAiClassifier: false });
+        if (intent) {
+          const cmdRes = await cmdTools.executeUnifiedTool(req, advStore, user, intent.tool, intent.args || {}, { source: body.source || "chat", confirmed: Boolean(body.confirmed) });
+          const cmdReply = cmdRes.message || cmdRes.caption || `${intent.tool}: ${cmdRes.status}`;
+          const saved = await upsertChatTurn(store, user.uid, chatId, String(body.message || "").slice(0, 48), String(body.message || ""), cmdReply, { mode: body.mode || "normal", provider: "Unified Command Engine", model: intent.tool });
+          return jsonResponse(cmdRes.requires_confirmation ? 202 : 200, {
+            status: "success",
+            reply: cmdReply,
+            provider: "Unified Command Engine",
+            model: intent.tool,
+            command_result: cmdRes,
+            requires_confirmation: Boolean(cmdRes.requires_confirmation),
+            approval: cmdRes.approval || null,
+            chat_id: saved.id,
+            conversation_id: saved.id,
+          });
+        }
+      } catch (_) {}
+    }
     const aiRes = await generateChatResponse(body, historyFromStore, { userKeys });
     const saved = await upsertChatTurn(
       store,

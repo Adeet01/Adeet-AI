@@ -329,9 +329,45 @@ const PLATFORMS = {
       return g;
     },
   },
+  instagram_personal: {
+    platform_id: "instagram_personal",
+    display_name: "My Instagram (Personal)",
+    auth_url: "https://www.instagram.com/oauth/authorize",
+    token_url: "https://api.instagram.com/oauth/access_token",
+    revoke_url: "",
+    supports_pkce: false,
+    supports_multi_account: true,
+    default_scopes: ["instagram_business_basic"],
+    extra_auth_params: {},
+    required_env_vars: [
+      "ADEET_INSTAGRAM_PERSONAL_CLIENT_ID (or META_IG_APP_ID / META_APP_ID)",
+      "ADEET_INSTAGRAM_PERSONAL_CLIENT_SECRET (or META_IG_APP_SECRET / META_APP_SECRET)",
+    ],
+    eligibility_note:
+      "My Instagram (Personal): Official Meta auth where supported. Personal Instagram accounts CANNOT auto-publish or read Insights via Meta APIs; use Adeet AI for captions, hashtags, post/Reel drafts, and comment prep.",
+    async fetchProfile(accessToken) {
+      const r = await fetch(
+        `https://graph.instagram.com/me?fields=id,username,account_type,media_count&access_token=${encodeURIComponent(accessToken)}`
+      );
+      if (r.ok) {
+        const d = await r.json();
+        return {
+          external_account_id: d.id || "",
+          account_label: "@" + (d.username || d.id || "my_instagram"),
+          username: d.username || "",
+          account_type: String(d.account_type || "PERSONAL").toUpperCase(),
+          account_role: "personal",
+          media_count: d.media_count ?? null,
+          ig_user_id: d.id || "",
+        };
+      }
+      const p = await PLATFORMS.instagram.fetchProfile(accessToken);
+      return Object.assign({}, p, { account_role: "personal" });
+    },
+  },
   instagram: {
     platform_id: "instagram",
-    display_name: "Instagram",
+    display_name: "Adeet AI Instagram (Brand / Professional)",
     auth_url: "https://www.facebook.com/v19.0/dialog/oauth",
     token_url: "https://graph.facebook.com/v19.0/oauth/access_token",
     revoke_url: "",
@@ -341,12 +377,13 @@ const PLATFORMS = {
       "instagram_basic",
       "instagram_content_publish",
       "instagram_manage_insights",
+      "instagram_manage_comments",
       "pages_show_list",
       "pages_read_engagement",
     ],
     extra_auth_params: {},
     required_env_vars: ["ADEET_INSTAGRAM_CLIENT_ID (or META_APP_ID)", "ADEET_INSTAGRAM_CLIENT_SECRET (or META_APP_SECRET)"],
-    eligibility_note: "Official Meta OAuth + Instagram Graph API. Supports Professional (Business/Creator) accounts linked to a Facebook Page; personal IG accounts are unsupported by Meta.",
+    eligibility_note: "Brand Instagram workspace ('Adeet AI Instagram') via Meta OAuth + Instagram Graph API. Supports Professional (Business/Creator) accounts linked to a Facebook Page; personal IG accounts cannot auto-publish.",
     async fetchProfile(accessToken) {
       const r = await fetch(
         `https://graph.facebook.com/v19.0/me?fields=id,name,accounts{instagram_business_account{id,username,profile_picture_url,followers_count,media_count}}&access_token=${encodeURIComponent(accessToken)}`
@@ -424,6 +461,12 @@ function getPlatformCreds(platform) {
       client_secret: (process.env.ADEET_YOUTUBE_CLIENT_SECRET || process.env.GOOGLE_OAUTH_CLIENT_SECRET || "").trim(),
     };
   }
+  if (p === "instagram_personal") {
+    return {
+      client_id: (process.env.ADEET_INSTAGRAM_PERSONAL_CLIENT_ID || process.env.META_IG_APP_ID || process.env.ADEET_INSTAGRAM_CLIENT_ID || process.env.META_APP_ID || "").trim(),
+      client_secret: (process.env.ADEET_INSTAGRAM_PERSONAL_CLIENT_SECRET || process.env.META_IG_APP_SECRET || process.env.ADEET_INSTAGRAM_CLIENT_SECRET || process.env.META_APP_SECRET || "").trim(),
+    };
+  }
   if (p === "instagram") {
     return {
       client_id: (process.env.ADEET_INSTAGRAM_CLIENT_ID || process.env.META_APP_ID || "").trim(),
@@ -447,21 +490,86 @@ function stateStoreKey(state) {
   return "oauth_state:" + crypto.createHash("sha256").update(String(state)).digest("hex");
 }
 
+function resolveAccountCapabilities(platform, profile = {}) {
+  const p = String(platform || "").toLowerCase();
+  const prof = profile || {};
+  const acctType = String(prof.account_type || "").toUpperCase();
+  const role = String(prof.account_role || (p === "instagram_personal" || acctType.includes("PERSONAL") ? "personal" : "brand")).toLowerCase();
+  if (p === "instagram_personal") {
+    return {
+      account_role: "personal",
+      account_type: acctType || "PERSONAL",
+      can_publish: false,
+      can_schedule_auto_publish: false,
+      can_read_insights: false,
+      can_manage_comments_live: false,
+      supported: [
+        "account_connection",
+        "profile_read_if_permitted",
+        "ai_caption_generation",
+        "ai_hashtag_generation",
+        "post_description_prep",
+        "video_and_reel_draft_prep",
+        "comment_reply_draft_prep",
+        "disconnect_revoke",
+      ],
+      unsupported: [
+        "direct_api_publishing",
+        "scheduled_auto_publishing",
+        "graph_insights_api",
+        "live_comment_posting_api",
+      ],
+      requires_professional_notice:
+        "Meta policy blocks automated publishing, scheduled auto-publish, and Business Insights on Personal Instagram accounts. Connect a Professional (Business/Creator) account under Adeet AI Instagram for direct API publishing.",
+    };
+  }
+  if (p === "instagram") {
+    const blocked = acctType.includes("PERSONAL") || acctType.includes("NO_LINKED") || !prof.ig_user_id;
+    return {
+      account_role: role === "personal" ? "personal" : "brand",
+      account_type: acctType || "BUSINESS_OR_CREATOR",
+      can_publish: !blocked,
+      can_schedule_auto_publish: !blocked,
+      can_read_insights: !blocked,
+      can_manage_comments_live: !blocked,
+      supported: [
+        "ai_content_generation",
+        "image_post_preparation",
+        "video_creation_workflow",
+        "reel_preparation",
+        "caption_generation",
+        "hashtag_generation",
+        "content_calendar",
+        "approval_gated_publishing",
+        "publishing_history",
+      ].concat(blocked ? [] : ["official_meta_container_publish", "graph_insights_api", "comment_management_api"]),
+      unsupported: blocked ? ["direct_api_publishing", "graph_insights_api", "comment_management_api"] : [],
+      requires_professional_notice: blocked ? "Professional Business/Creator Instagram account linked to a Facebook Page is required." : "",
+    };
+  }
+  return { account_role: "standard", supported: ["oauth_api"] };
+}
+
 async function listUserAccounts(store, uid, platform = null) {
   const data = await store.get(userStoreKey(uid), { type: "json" });
   const list = Array.isArray(data && data.accounts) ? data.accounts : [];
   const filtered = platform ? list.filter((a) => a.platform === platform) : list;
-  return filtered.map((a) => ({
-    id: a.id,
-    platform: a.platform,
-    external_account_id: a.external_account_id,
-    account_label: a.account_label,
-    profile: a.profile || {},
-    scopes: a.scopes || [],
-    status: a.status || "connected",
-    last_synced_at: a.last_synced_at || "",
-    expires_at: a.expires_at || "",
-  }));
+  return filtered.map((a) => {
+    const caps = resolveAccountCapabilities(a.platform, a.profile || {});
+    return {
+      id: a.id,
+      platform: a.platform,
+      external_account_id: a.external_account_id,
+      account_label: a.account_label,
+      profile: a.profile || {},
+      scopes: a.scopes || [],
+      status: a.status || "connected",
+      last_synced_at: a.last_synced_at || "",
+      expires_at: a.expires_at || "",
+      account_role: caps.account_role,
+      capabilities: caps,
+    };
+  });
 }
 
 function sanitizePublicOrigin(event) {
@@ -791,6 +899,7 @@ module.exports = {
   getStoreAdapter,
   verifyCaller,
   getPlatformCreds,
+  resolveAccountCapabilities,
   listUserAccounts,
   startOAuthFlow,
   storeAccountTokens,

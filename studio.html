@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adeet AI Studio — Social Media, Smart Home, Automation & Approvals</title>
+<meta name="robots" content="noindex, nofollow">
+<script>(function(){try{var t=localStorage.getItem('adeet_theme');document.documentElement.dataset.theme=(t==='dark')?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .studio-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+  .adeet-tab-btn,.adeet-btn{padding:8px 14px;border-radius:999px;border:1px solid var(--line,rgba(35,31,26,.16));background:var(--card,#fffaf1);color:var(--ink,#231f1a);font:500 13px var(--sans,Inter,sans-serif);cursor:pointer}
+  .adeet-tab-btn.active,.adeet-btn.primary{background:var(--acc,#d4704d);color:#fff;border-color:transparent}
+  .adeet-btn.danger{border-color:#b8422f;color:#b8422f}
+  .adeet-glass-card{background:var(--card,#fffaf1);border:1px solid var(--line,rgba(35,31,26,.12));border-radius:18px;padding:18px;margin-bottom:14px}
+  .adeet-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .adeet-field{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line,rgba(35,31,26,.18));background:var(--bg,#f8f3ea);color:var(--ink,#231f1a);margin-top:8px;box-sizing:border-box;font:400 13px var(--sans,Inter,sans-serif)}
+  .adeet-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(35,31,26,.08)}
+  .adeet-badge.ok{background:rgba(31,138,76,.16);color:#1f8a4c}
+  .adeet-badge.warn{background:rgba(212,112,77,.18);color:#c85d38}
+  .adeet-badge.bad{background:rgba(184,66,47,.16);color:#b8422f}
+  .adeet-acct-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,rgba(35,31,26,.1))}
+</style>
+</head>
+<body>
+<header style="position:sticky;top:0;z-index:30">
+  <nav class="site-nav" aria-label="Primary navigation">
+    <div class="w">
+      <a class="brand" href="index.html">Adeet <em>AI</em></a>
+      <div class="links" id="links">
+        <a href="index.html">Home</a>
+        <a href="studio.html" class="active">Studio</a>
+        <a href="features.html">Features</a>
+        <a href="download.html">Download</a>
+        <a href="contact.html">Contact</a>
+        <a href="creator.html" class="nav-creator">Creator</a>
+      </div>
+      <div class="nav-controls">
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle color theme"><span id="themeLabel">Light</span></button>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main style="padding:36px 0 64px">
+  <div class="w">
+    <h1 style="font:500 clamp(26px,4vw,38px)/1.1 var(--serif);margin:0 0 8px">Adeet AI Studio Control Center</h1>
+    <p style="color:var(--mute);margin:0 0 16px">Social Media Studio · Smart Home &amp; Device Manager · Automation Center · Connected Accounts · Approval Center</p>
+
+    <div class="adeet-glass-card">
+      <b>Authenticated Session</b>
+      <div style="font-size:12.5px;color:var(--mute);margin:4px 0">Connect using your Adeet AI session bearer token (or sign in from Windows/Android Adeet AI). Tokens stay in memory only for your requests.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="webBearerTok" type="password" class="adeet-field" style="flex:1;margin-top:0" placeholder="Paste Firebase ID / Adeet Bearer token">
+        <button type="button" class="adeet-btn primary" id="btnWebStudioRefresh">Load Studio</button>
+      </div>
+    </div>
+
+    <div class="studio-tabs" id="webStudioTabs">
+      <button type="button" class="adeet-tab-btn active" data-wtab="ig_studio">Social Media Studio</button>
+      <button type="button" class="adeet-tab-btn" data-wtab="smart_home">Smart Home &amp; Device Manager</button>
+      <button type="button" class="adeet-tab-btn" data-wtab="automation">Automation Center</button>
+      <button type="button" class="adeet-tab-btn" data-wtab="social">Connected Accounts</button>
+      <button type="button" class="adeet-tab-btn" data-wtab="approvals">Approval Center</button>
+    </div>
+
+    <div id="webStudioBody"><div class="adeet-glass-card">Loading...</div></div>
+  </div>
+</main>
+
+<script defer src="js/app.js"></script>
+<script defer src="js/adeet_advanced_suite.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  let curTab = 'ig_studio';
+  async function webApiJson(path, opts) {
+    const tk = (document.getElementById('webBearerTok')?.value || '').trim();
+    const hdrs = Object.assign({ 'Content-Type': 'application/json' }, opts && opts.headers);
+    if (tk) hdrs['Authorization'] = 'Bearer ' + tk;
+    const r = await fetch(path, Object.assign({}, opts || {}, { headers: hdrs }));
+    return await r.json().catch(() => ({ status: 'error', message: 'Invalid JSON response' }));
+  }
+  async function renderWebTab() {
+    const host = document.getElementById('webStudioBody');
+    if (curTab === 'ig_studio' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderInstagramStudioTab(host, webApiJson);
+    if (curTab === 'smart_home' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderSmartHomeTab(host, webApiJson);
+    if (curTab === 'automation' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderAutomationCenterTab(host, webApiJson);
+    if (curTab === 'approvals' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderApprovalCenterTab(host, webApiJson);
+    const data = await webApiJson('/api/integrations/platforms');
+    if (data.status !== 'success') {
+      host.innerHTML = `<div class="adeet-glass-card"><b>Connected Accounts</b><p style="color:var(--mute);font-size:13px">${data.message || 'Sign in with Bearer token to inspect Connected Accounts.'}</p></div>`;
+      return;
+    }
+    host.innerHTML = `<div class="adeet-grid-2">${(data.platforms || []).map(p => `<div class="adeet-glass-card"><b>${p.display_name}</b> <span class="adeet-badge ${p.connected_count ? 'ok' : ''}">${p.connected_count ? 'Connected (' + p.connected_count + ')' : 'Disconnected'}</span><p style="font-size:12px;color:var(--mute)">${p.eligibility_note || ''}</p></div>`).join('')}</div>`;
+  }
+  document.querySelectorAll('[data-wtab]').forEach(b => {
+    b.onclick = () => {
+      curTab = b.getAttribute('data-wtab');
+      document.querySelectorAll('[data-wtab]').forEach(x => x.classList.toggle('active', x === b));
+      renderWebTab();
+    };
+  });
+  document.getElementById('btnWebStudioRefresh').onclick = renderWebTab;
+  renderWebTab();
+});
+</script>
+</body>
+</html>

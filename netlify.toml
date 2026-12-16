@@ -58,6 +58,31 @@
   status = 200
 
 [[redirects]]
+  from = "/api/studio/instagram/*"
+  to = "/.netlify/functions/instagram-studio/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/smart-home/*"
+  to = "/.netlify/functions/smart-home/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/automation/*"
+  to = "/.netlify/functions/automation/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/approvals/*"
+  to = "/.netlify/functions/automation/approvals/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/command"
+  to = "/.netlify/functions/command"
+  status = 200
+
+[[redirects]]
   from = "/api/reddit/*"
   to = "/.netlify/functions/social-api"
   status = 200
@@ -103,6 +128,11 @@
   status = 200
 
 # Clean URLs
+[[redirects]]
+  from = "/studio"
+  to = "/studio.html"
+  status = 200
+
 [[redirects]]
   from = "/download"
   to = "/download.html"
@@ -181,6 +211,16 @@
   for = "/js/*"
   [headers.values]
     Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/studio"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/studio.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/creator"
