@@ -83,6 +83,16 @@
   status = 200
 
 [[redirects]]
+  from = "/api/universal/*"
+  to = "/.netlify/functions/universal/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/universal"
+  to = "/.netlify/functions/universal"
+  status = 200
+
+[[redirects]]
   from = "/api/reddit/*"
   to = "/.netlify/functions/social-api"
   status = 200

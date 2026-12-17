@@ -61,6 +61,7 @@
       <button type="button" class="adeet-tab-btn" data-wtab="smart_home">Smart Home &amp; Device Manager</button>
       <button type="button" class="adeet-tab-btn" data-wtab="automation">Automation Center</button>
       <button type="button" class="adeet-tab-btn" data-wtab="social">Connected Accounts</button>
+      <button type="button" class="adeet-tab-btn" data-wtab="universal">Universal App Control</button>
       <button type="button" class="adeet-tab-btn" data-wtab="approvals">Approval Center</button>
     </div>
 
@@ -70,6 +71,7 @@
 
 <script defer src="js/app.js"></script>
 <script defer src="js/adeet_advanced_suite.js"></script>
+<script defer src="js/adeet_universal_control.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   let curTab = 'ig_studio';
@@ -85,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (curTab === 'ig_studio' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderInstagramStudioTab(host, webApiJson);
     if (curTab === 'smart_home' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderSmartHomeTab(host, webApiJson);
     if (curTab === 'automation' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderAutomationCenterTab(host, webApiJson);
+    if (curTab === 'universal' && window.AdeetUniversalControlUI) return window.AdeetUniversalControlUI.renderUniversalControlTab(host, webApiJson);
     if (curTab === 'approvals' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderApprovalCenterTab(host, webApiJson);
     const data = await webApiJson('/api/integrations/platforms');
     if (data.status !== 'success') {
