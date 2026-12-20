@@ -169,6 +169,7 @@ public final class AdeetAssistantSession: ObservableObject {
         } catch {
             lastError = error.localizedDescription
             lastProviderStatus = "Provider setup or request issue"
+            await persistConversation()
         }
     }
 
