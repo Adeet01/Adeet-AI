@@ -35,9 +35,25 @@ jobs:
       - name: Validate iOS asset catalog, icons & plists
         working-directory: apple
         run: |
+          mkdir -p build_artifacts/out /tmp/ios_actool_out
           python3 scripts/validate_assets.py
-          xcrun actool --errors --warnings --notices --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/ios_assetcatalog.plist --compile /tmp/ios_actool_out iOS/Assets.xcassets
-          echo "::notice title=ios-assets::iOS AppIcon.appiconset validated via actool (opaque RGB, zero alpha)"
+          set +e
+          xcrun actool --errors --warnings --notices \
+            --platform iphoneos --target-device iphone --minimum-deployment-target 17.0 \
+            --app-icon AppIcon \
+            --output-partial-info-plist /tmp/ios_assetcatalog.plist \
+            --compile /tmp/ios_actool_out iOS/Assets.xcassets \
+            > build_artifacts/out/actool-ios.log 2>&1
+          RC=$?
+          cat build_artifacts/out/actool-ios.log
+          if [ $RC -ne 0 ]; then
+            head -n 20 build_artifacts/out/actool-ios.log | while IFS= read -r line; do
+              echo "::error title=actool-ios::$line"
+            done
+            exit $RC
+          fi
+          test -f /tmp/ios_actool_out/Assets.car
+          echo "::notice title=ios-assets::iOS AppIcon.appiconset compiled to Assets.car via actool (opaque RGB, zero alpha)"
 
       - name: Resolve Swift package dependencies
         working-directory: apple

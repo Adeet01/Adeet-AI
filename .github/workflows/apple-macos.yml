@@ -32,13 +32,29 @@ jobs:
       - name: Validate asset catalogs, icons, plists & production mock audit
         working-directory: apple
         run: |
+          mkdir -p build_artifacts/out /tmp/mac_actool_out
           python3 scripts/validate_assets.py
-          xcrun actool --errors --warnings --notices --platform macosx --minimum-deployment-target 15.0 --app-icon AppIcon --output-partial-info-plist /tmp/mac_assetcatalog.plist --compile /tmp/mac_actool_out macOS/Assets.xcassets
+          set +e
+          xcrun actool --errors --warnings --notices \
+            --platform macosx --target-device mac --minimum-deployment-target 15.0 \
+            --app-icon AppIcon \
+            --output-partial-info-plist /tmp/mac_assetcatalog.plist \
+            --compile /tmp/mac_actool_out macOS/Assets.xcassets \
+            > build_artifacts/out/actool-macos.log 2>&1
+          RC=$?
+          cat build_artifacts/out/actool-macos.log
+          if [ $RC -ne 0 ]; then
+            head -n 20 build_artifacts/out/actool-macos.log | while IFS= read -r line; do
+              echo "::error title=actool-macos::$line"
+            done
+            exit $RC
+          fi
+          test -f /tmp/mac_actool_out/AppIcon.icns
           if grep -rnE "MockHTTPTransport|MockVoicePermissions" Packages macOS iOS; then
             echo "::error title=mock-leak::Mock helper referenced in production target"
             exit 1
           fi
-          echo "::notice title=mock-audit::Assets, plists, and mock-free production targets verified"
+          echo "::notice title=mock-audit::Assets, AppIcon.icns, plists, and mock-free production targets verified"
 
       - name: Install XcodeGen
         run: brew install xcodegen
