@@ -109,6 +109,7 @@ class TestWindowsOllamaQwen(unittest.TestCase):
         patches = self._patched_env()
         real_post = requests.post
         outbound_urls = []
+        chat_payloads = []
 
         def tracked_post(url, *args, **kwargs):
             u = str(url)
@@ -116,6 +117,8 @@ class TestWindowsOllamaQwen(unittest.TestCase):
             for forbidden in ("generativelanguage.googleapis.com", "api.groq.com", "api.openai.com", "adeet-ai-official.netlify.app"):
                 if forbidden in u:
                     raise AssertionError(f"Local Ollama request attempted forbidden cloud call: {u}")
+            if "/api/chat" in u:
+                chat_payloads.append(kwargs.get("json") or {})
             return real_post(url, *args, **kwargs)
 
         with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], \
@@ -124,9 +127,9 @@ class TestWindowsOllamaQwen(unittest.TestCase):
             r_pref = client.post("/api/settings", json={"provider": "ollama", "model_ollama": "qwen2.5-coder:3b"})
             self.assertEqual(r_pref.status_code, 200)
 
-            # Turn 1 via SSE stream (/api/chat/stream)
+            # Turn 1 via real live Ollama SSE stream (/api/chat/stream)
             rs1 = client.post("/api/chat/stream", json={
-                "message": "Remember this exact project codename: COBALT_9182. Reply briefly acknowledging COBALT_9182.",
+                "message": "Remember this exact project codename: COBALT_9182. Briefly acknowledge that you have stored it.",
                 "mode": "normal",
                 "chat_id": "conv_qwen_hist",
                 "web_search_enabled": False,
@@ -147,11 +150,11 @@ class TestWindowsOllamaQwen(unittest.TestCase):
             self.assertIsNotNone(completed)
             self.assertEqual(completed["provider"], "Ollama Local")
             self.assertIn("qwen2.5-coder", completed["model"])
-            self.assertIn("COBALT_9182", completed["reply"])
+            self.assertTrue(len((completed.get("reply") or "").strip()) > 0, "Expected non-empty live Ollama reply on Turn 1")
 
-            # Turn 2 via /api/chat verifying stored conversation history
+            # Turn 2 via /api/chat verifying stored conversation history is sent to Ollama cleanly
             rc2 = client.post("/api/chat", json={
-                "message": "What exact project codename did I ask you to remember? Reply with just the codename.",
+                "message": "What exact project codename did I ask you to remember? Answer clearly in one short sentence.",
                 "mode": "normal",
                 "chat_id": "conv_qwen_hist",
                 "web_search_enabled": False,
@@ -159,9 +162,78 @@ class TestWindowsOllamaQwen(unittest.TestCase):
             self.assertEqual(rc2.status_code, 200)
             d2 = rc2.get_json()
             self.assertEqual(d2["provider"], "Ollama Local")
-            self.assertIn("COBALT_9182", d2["reply"])
+            self.assertTrue(len((d2.get("reply") or "").strip()) > 0, "Expected non-empty live Ollama reply on Turn 2")
+            self.assertTrue(len(chat_payloads) >= 2)
+            turn2_hist_text = " ".join(str(m.get("content") or "") for m in (chat_payloads[-1].get("messages") or []))
+            self.assertIn("COBALT_9182", turn2_hist_text, "Persisted Turn 1 history missing from Turn 2 Ollama payload")
             self.assertTrue(all(("localhost:11434" in u or "127.0.0.1:11434" in u) for u in outbound_urls))
             self.assertEqual(len(self.msgs[("uid_ollama_alice", "conv_qwen_hist")]), 4)
+
+    def test_02b_deterministic_ollama_stream_and_history_recall_fixture(self):
+        """Deterministic fixture asserting exact SSE token assembly and history recall content."""
+        class _DetResp:
+            def __init__(self, status_code=200, lines=None, json_body=None):
+                self.status_code = status_code
+                self._lines = lines or []
+                self._json_body = json_body
+
+            def iter_lines(self, chunk_size=1, decode_unicode=True):
+                for line in self._lines:
+                    yield line
+
+            def json(self):
+                return self._json_body
+
+        client = app_mod.app.test_client()
+        patches = self._patched_env()
+        captured = []
+
+        def fake_post(url, *args, **kwargs):
+            u = str(url)
+            if "/api/tags" in u:
+                return _DetResp(json_body={"models": [{"name": "qwen2.5-coder:3b"}]})
+            payload = kwargs.get("json") or {}
+            captured.append(payload)
+            if payload.get("stream"):
+                ndjson = [
+                    json.dumps({"message": {"content": "Acknowledged "}, "done": False}),
+                    json.dumps({"message": {"content": "codename "}, "done": False}),
+                    json.dumps({"message": {"content": "COBALT_9182."}, "done": True, "done_reason": "stop"}),
+                ]
+                return _DetResp(lines=ndjson)
+            hist_text = " ".join(str(m.get("content") or "") for m in (payload.get("messages") or []))
+            reply_txt = "Your codename is COBALT_9182." if "COBALT_9182" in hist_text else "Unknown"
+            return _DetResp(json_body={"message": {"content": reply_txt}, "done_reason": "stop"})
+
+        def fake_get(url, *args, **kwargs):
+            return _DetResp(json_body={"models": [{"name": "qwen2.5-coder:3b"}]})
+
+        with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], \
+             patch("core.ai_engine.requests.get", side_effect=fake_get), \
+             patch("core.ai_engine.requests.post", side_effect=fake_post):
+            client.post("/api/settings", json={"provider": "ollama", "model_ollama": "qwen2.5-coder:3b"})
+            rs1 = client.post("/api/chat/stream", json={
+                "message": "Remember codename COBALT_9182.",
+                "mode": "normal",
+                "chat_id": "conv_det_hist",
+                "web_search_enabled": False,
+            })
+            self.assertEqual(rs1.status_code, 200)
+            events = [json.loads(b[5:].strip()) for b in rs1.data.decode("utf-8").strip().split("\n\n") if b.startswith("data:")]
+            deltas = [e["data"]["delta"] for e in events if e.get("event") == "response_delta"]
+            comp = [e["data"] for e in events if e.get("event") == "response_completed"][0]
+            self.assertEqual(deltas, ["Acknowledged ", "codename ", "COBALT_9182."])
+            self.assertEqual(comp["reply"], "Acknowledged codename COBALT_9182.")
+
+            rc2 = client.post("/api/chat", json={
+                "message": "Repeat my codename.",
+                "mode": "normal",
+                "chat_id": "conv_det_hist",
+                "web_search_enabled": False,
+            })
+            self.assertEqual(rc2.status_code, 200)
+            self.assertEqual(rc2.get_json()["reply"], "Your codename is COBALT_9182.")
+            self.assertEqual(len(self.msgs[("uid_ollama_alice", "conv_det_hist")]), 4)
 
     def test_03_multipart_complete_code_and_real_continuation(self):
         client = app_mod.app.test_client()
