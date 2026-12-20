@@ -46,4 +46,28 @@ final class AdeetiOSUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ios-save-gemini-btn"].exists)
         XCTAssertTrue(app.buttons["ios-voice-perm-btn"].exists)
     }
+
+    @MainActor
+    func testMissingKeyErrorBannerAndDismissOnSimulator() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let chatInput = app.descendants(matching: .any)["ios-chat-input"].firstMatch
+        XCTAssertTrue(chatInput.waitForExistence(timeout: 8))
+        chatInput.tap()
+        chatInput.typeText("Explain Swift concurrency")
+
+        let sendBtn = app.buttons["ios-send-btn"]
+        XCTAssertTrue(sendBtn.waitForExistence(timeout: 5))
+        sendBtn.tap()
+
+        let errBanner = app.descendants(matching: .any)["ios-error-banner"].firstMatch
+        XCTAssertTrue(errBanner.waitForExistence(timeout: 8))
+
+        let dismissBtn = app.buttons["Dismiss"]
+        if dismissBtn.exists {
+            dismissBtn.tap()
+            XCTAssertFalse(errBanner.exists)
+        }
+    }
 }

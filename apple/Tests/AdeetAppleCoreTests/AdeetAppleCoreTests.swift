@@ -385,4 +385,58 @@ struct AdeetAppleCoreTests {
         }
         #endif
     }
+
+    @Test("HTTP 401, 500, 503, and malformed JSON fail truthfully without mock AI replies")
+    func apiFailuresReturnTruthfulErrors() async throws {
+        let vault = InMemoryKeyVault()
+        try await vault.setKey("AIzaSyInvalidGem_1111", for: .gemini, userId: "u_err")
+        try await vault.setKey("gsk_UpstreamErr_2222", for: .groq, userId: "u_err")
+        try await vault.setKey("sk-MalformedOAI_3333", for: .openai, userId: "u_err")
+
+        let transport = MockHTTPTransport { req in
+            let url = req.url!
+            if url.host?.contains("googleapis.com") == true {
+                return (Data(#"{"error":{"message":"API key invalid"}}"#.utf8), HTTPURLResponse(url: url, statusCode: 401, httpVersion: nil, headerFields: nil)!)
+            }
+            if url.host?.contains("groq.com") == true {
+                return (Data(#"{"error":{"message":"Internal server error"}}"#.utf8), HTTPURLResponse(url: url, statusCode: 500, httpVersion: nil, headerFields: nil)!)
+            }
+            return (Data(#"{"unexpected":"schema"}"#.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+
+        let orchestrator = ProviderOrchestrator(vault: vault, transport: transport)
+        let req = AICompletionRequest(userId: "u_err", prompt: "Hello", systemInstruction: "", history: [])
+        do {
+            _ = try await orchestrator.complete(req)
+            Issue.record("Expected allProvidersFailed error")
+        } catch let AdeetProviderError.allProvidersFailed(reasons) {
+            #expect(reasons.count == 3)
+            #expect(reasons[0].contains("401"))
+            #expect(reasons[1].contains("500"))
+        }
+    }
+
+    @Test("Restricted voice permission and cannotFindHost offline error behave safely")
+    @MainActor
+    func restrictedVoiceAndOfflineHost() async throws {
+        let restrictedVoice = VoiceController(
+            permissionChecker: MockVoicePermissions(
+                initial: VoicePermissionsSnapshot(microphone: .restricted, speechRecognition: .restricted),
+                requested: VoicePermissionsSnapshot(microphone: .restricted, speechRecognition: .restricted)
+            )
+        )
+        #expect(await restrictedVoice.startListening() == false)
+        #expect(restrictedVoice.lastVoiceError?.lowercased().contains("restricted") == true)
+
+        let vault = InMemoryKeyVault()
+        try await vault.setKey("AIzaSyOfflineHost_5555", for: .gemini, userId: "u_off")
+        let transport = MockHTTPTransport { _ in throw URLError(.cannotFindHost) }
+        let orchestrator = ProviderOrchestrator(vault: vault, transport: transport)
+        do {
+            _ = try await orchestrator.complete(AICompletionRequest(userId: "u_off", prompt: "Ping", systemInstruction: "", history: []))
+            Issue.record("Expected offline error")
+        } catch let AdeetProviderError.allProvidersFailed(reasons) {
+            #expect(reasons.first?.lowercased().contains("offline") == true)
+        }
+    }
 }

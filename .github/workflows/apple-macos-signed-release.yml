@@ -1,0 +1,137 @@
+name: Apple macOS Signed & Notarized Release (Disabled Until Credentials Configured)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Marketing version (CFBundleShortVersionString)"
+        required: true
+        default: "1.0.0"
+      build_number:
+        description: "Bundle build number (CFBundleVersion)"
+        required: true
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  signed-notarized-macos-release:
+    name: Developer ID Sign, Notarize & Verify macOS DMG
+    if: ${{ vars.APPLE_SIGNING_ENABLED == 'true' }}
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required Apple Developer secrets exist
+        env:
+          HAS_CERT: ${{ secrets.MACOS_SIGNING_CERT_P12_BASE64 != '' }}
+          HAS_PASS: ${{ secrets.MACOS_SIGNING_CERT_PASSWORD != '' }}
+          HAS_TEAM: ${{ secrets.APPLE_TEAM_ID != '' }}
+          HAS_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY_ID != '' }}
+          HAS_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER_ID != '' }}
+          HAS_NOTARY_P8: ${{ secrets.APPLE_NOTARY_API_KEY_P8 != '' }}
+        run: |
+          if [ "$HAS_CERT" != "true" ] || [ "$HAS_PASS" != "true" ] || [ "$HAS_TEAM" != "true" ] || [ "$HAS_NOTARY_KEY" != "true" ] || [ "$HAS_NOTARY_ISSUER" != "true" ] || [ "$HAS_NOTARY_P8" != "true" ]; then
+            echo "::error::Missing required Apple Developer ID or notarization secrets."
+            exit 1
+          fi
+
+      - name: Import Developer ID certificate into ephemeral keychain
+        env:
+          CERT_B64: ${{ secrets.MACOS_SIGNING_CERT_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.MACOS_SIGNING_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/adeet_signing.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          echo "$CERT_B64" | base64 --decode > "$RUNNER_TEMP/macos_devid.p12"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$RUNNER_TEMP/macos_devid.p12" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          rm -f "$RUNNER_TEMP/macos_devid.p12"
+          echo "ADEET_SIGN_KEYCHAIN=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+
+      - name: Install XcodeGen & generate project
+        working-directory: apple
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+
+      - name: Archive signed macOS app with Hardened Runtime
+        working-directory: apple
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SIGN_ID: ${{ secrets.APPLE_DEVELOPER_IDENTITY }}
+        run: |
+          mkdir -p build_artifacts/signed
+          xcodebuild archive \
+            -project AdeetAIApple.xcodeproj \
+            -scheme AdeetAIMac \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -archivePath build_artifacts/signed/AdeetAI-macOS.xcarchive \
+            MARKETING_VERSION="${{ github.event.inputs.release_version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.event.inputs.build_number }}" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="${SIGN_ID:-Developer ID Application}" \
+            ENABLE_HARDENED_RUNTIME=YES \
+            CODE_SIGN_ENTITLEMENTS="macOS/AdeetMacDeveloperID.entitlements" \
+            OTHER_CODE_SIGN_FLAGS="--timestamp"
+
+      - name: Export Developer ID app & create signed DMG
+        working-directory: apple
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SIGN_ID: ${{ secrets.APPLE_DEVELOPER_IDENTITY }}
+        run: |
+          envsubst < release/ExportOptions-macOS-DeveloperID.plist > "$RUNNER_TEMP/ExportOptions-macOS.plist"
+          xcodebuild -exportArchive \
+            -archivePath build_artifacts/signed/AdeetAI-macOS.xcarchive \
+            -exportPath build_artifacts/signed/export \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions-macOS.plist"
+          mkdir -p build_artifacts/signed/dmg-stage build_artifacts/signed/out
+          cp -R build_artifacts/signed/export/AdeetAI.app build_artifacts/signed/dmg-stage/
+          ln -s /Applications build_artifacts/signed/dmg-stage/Applications
+          hdiutil create -volname "Adeet AI" -srcfolder build_artifacts/signed/dmg-stage -ov -format UDZO build_artifacts/signed/out/AdeetAI-macOS-signed.dmg
+          codesign --force --sign "${SIGN_ID:-Developer ID Application}" --timestamp build_artifacts/signed/out/AdeetAI-macOS-signed.dmg
+
+      - name: Notarize, staple & run Gatekeeper verification
+        working-directory: apple
+        env:
+          NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          NOTARY_P8: ${{ secrets.APPLE_NOTARY_API_KEY_P8 }}
+        run: |
+          echo "$NOTARY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+          xcrun notarytool submit build_artifacts/signed/out/AdeetAI-macOS-signed.dmg \
+            --key "$RUNNER_TEMP/AuthKey.p8" \
+            --key-id "$NOTARY_KEY_ID" \
+            --issuer "$NOTARY_ISSUER_ID" \
+            --wait
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+          xcrun stapler staple build_artifacts/signed/out/AdeetAI-macOS-signed.dmg
+          chmod +x release/verify_macos_gatekeeper.sh
+          ./release/verify_macos_gatekeeper.sh build_artifacts/signed/export/AdeetAI.app build_artifacts/signed/out/AdeetAI-macOS-signed.dmg
+          shasum -a 256 build_artifacts/signed/out/AdeetAI-macOS-signed.dmg > build_artifacts/signed/out/SHA256SUMS-macOS-signed.txt
+
+      - name: Cleanup ephemeral keychain
+        if: always()
+        run: |
+          if [ -n "${ADEET_SIGN_KEYCHAIN:-}" ] && [ -f "$ADEET_SIGN_KEYCHAIN" ]; then
+            security delete-keychain "$ADEET_SIGN_KEYCHAIN" || true
+          fi
+
+      - name: Upload signed macOS release artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adeet-ai-macos-signed-release
+          path: apple/build_artifacts/signed/out/
+          retention-days: 14
