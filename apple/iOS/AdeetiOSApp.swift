@@ -79,6 +79,7 @@ struct iOSContentView: View {
 struct iOSChatView: View {
     @ObservedObject var session: AdeetAssistantSession
     @State private var prompt = ""
+    @FocusState private var inputFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -160,12 +161,14 @@ struct iOSChatView: View {
                     TextField("Message Adeet…", text: $prompt, axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.roundedBorder)
+                        .focused($inputFocused)
                         .accessibilityLabel("Message Adeet")
                         .accessibilityIdentifier("ios-chat-input")
 
                     Button {
                         let text = prompt
                         prompt = ""
+                        inputFocused = false
                         Task { await session.sendMessage(text) }
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")

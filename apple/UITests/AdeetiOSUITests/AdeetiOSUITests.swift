@@ -11,10 +11,14 @@ final class AdeetiOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        // 1. Chat tab initial state
-        XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.tabBars.buttons["Dots"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Settings"].exists)
+        // 1. Chat tab initial state & offline local clock response
+        let chatTab = app.tabBars.buttons["Chat"]
+        let dotsTab = app.tabBars.buttons["Dots"]
+        let settingsTab = app.tabBars.buttons["Settings"]
+
+        XCTAssertTrue(chatTab.waitForExistence(timeout: 10))
+        XCTAssertTrue(dotsTab.exists)
+        XCTAssertTrue(settingsTab.exists)
 
         let chatInput = app.descendants(matching: .any)["ios-chat-input"].firstMatch
         XCTAssertTrue(chatInput.waitForExistence(timeout: 8))
@@ -26,17 +30,19 @@ final class AdeetiOSUITests: XCTestCase {
         sendBtn.tap()
 
         let utcText = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'UTC:'")).firstMatch
-        XCTAssertTrue(utcText.waitForExistence(timeout: 5))
+        XCTAssertTrue(utcText.waitForExistence(timeout: 8))
 
-        // 2. Dots tab navigation & mode switching
-        app.tabBars.buttons["Dots"].tap()
+        // 2. Dots tab navigation & mode switching (coordinate tap avoids iOS 18 AXScrollToVisible quirk on tab bar)
+        XCTAssertTrue(dotsTab.waitForExistence(timeout: 5))
+        dotsTab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let codeModeBtn = app.buttons["ios-mode-Code Mode"]
-        XCTAssertTrue(codeModeBtn.waitForExistence(timeout: 5))
+        XCTAssertTrue(codeModeBtn.waitForExistence(timeout: 8))
         codeModeBtn.tap()
 
         // 3. Settings tab Keychain + Provider Picker + Account controls
-        app.tabBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.staticTexts["ios-active-account"].waitForExistence(timeout: 5))
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
+        settingsTab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["ios-active-account"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["ios-save-gemini-btn"].exists)
         XCTAssertTrue(app.buttons["ios-voice-perm-btn"].exists)
     }
