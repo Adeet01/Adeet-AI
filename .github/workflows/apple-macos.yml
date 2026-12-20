@@ -40,8 +40,19 @@ jobs:
         working-directory: apple
         run: |
           mkdir -p build_artifacts/out
-          set -o pipefail
-          swift test --verbose 2>&1 | tee build_artifacts/swift-test-macos.log
+          set +e
+          swift test --verbose > build_artifacts/out/swift-test-macos.log 2>&1
+          RC=$?
+          cat build_artifacts/out/swift-test-macos.log
+          if [ $RC -ne 0 ]; then
+            grep -E "error:|failed|Test run with|recorded an issue" build_artifacts/out/swift-test-macos.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=swift-test::$line"
+            done
+            exit $RC
+          fi
+          grep -E "Test run with|passed|Test Suite" build_artifacts/out/swift-test-macos.log | tail -n 10 | while IFS= read -r line; do
+            echo "::notice title=swift-test-macos::$line"
+          done
 
       - name: Generate Xcode project
         working-directory: apple
@@ -50,8 +61,8 @@ jobs:
       - name: Build unsigned macOS application
         working-directory: apple
         run: |
-          mkdir -p build_artifacts/macos-dist
-          set -o pipefail
+          mkdir -p build_artifacts/out
+          set +e
           xcodebuild \
             -project AdeetAIApple.xcodeproj \
             -scheme AdeetAIMac \
@@ -61,7 +72,15 @@ jobs:
             clean build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" 2>&1 | tee build_artifacts/xcodebuild-macos.log
+            CODE_SIGN_IDENTITY="" > build_artifacts/out/xcodebuild-macos.log 2>&1
+          RC=$?
+          cat build_artifacts/out/xcodebuild-macos.log
+          if [ $RC -ne 0 ]; then
+            grep -E "error:|BUILD FAILED" build_artifacts/out/xcodebuild-macos.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=xcodebuild-macos::$line"
+            done
+            exit $RC
+          fi
 
       - name: Package unsigned macOS ZIP and DMG
         working-directory: apple
@@ -79,12 +98,14 @@ jobs:
             -ov -format UDZO \
             build_artifacts/out/AdeetAI-macOS-unsigned-dev.dmg || (sleep 4 && hdiutil create -volname "Adeet AI Unsigned Dev" -srcfolder build_artifacts/dmg-stage -ov -format UDZO build_artifacts/out/AdeetAI-macOS-unsigned-dev.dmg)
 
-          cp build_artifacts/swift-test-macos.log build_artifacts/out/
-          cp build_artifacts/xcodebuild-macos.log build_artifacts/out/
-
           cd build_artifacts/out
           shasum -a 256 AdeetAI-macOS-unsigned-dev.zip AdeetAI-macOS-unsigned-dev.dmg | tee SHA256SUMS-macOS.txt
-          ls -la AdeetAI-macOS-unsigned-dev.zip AdeetAI-macOS-unsigned-dev.dmg
+          while IFS= read -r line; do
+            echo "::notice title=macOS-artifact::$line"
+          done < SHA256SUMS-macOS.txt
+          stat -f "%N size=%z" AdeetAI-macOS-unsigned-dev.zip AdeetAI-macOS-unsigned-dev.dmg | while IFS= read -r line; do
+            echo "::notice title=macOS-size::$line"
+          done
 
       - name: Upload macOS unsigned dev artifact & logs
         if: always()

@@ -58,11 +58,22 @@ jobs:
         working-directory: apple
         run: |
           mkdir -p build_artifacts/out
-          set -o pipefail
+          set +e
           xcodebuild test \
             -scheme AdeetAppleCore \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
-            2>&1 | tee build_artifacts/out/swift-test-ios-simulator.log
+            > build_artifacts/out/swift-test-ios-simulator.log 2>&1
+          RC=$?
+          cat build_artifacts/out/swift-test-ios-simulator.log
+          if [ $RC -ne 0 ]; then
+            grep -E "error:|TEST FAILED|recorded an issue|Failed" build_artifacts/out/swift-test-ios-simulator.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=ios-sim-test::$line"
+            done
+            exit $RC
+          fi
+          grep -E "Test run with|passed|TEST SUCCEEDED" build_artifacts/out/swift-test-ios-simulator.log | tail -n 10 | while IFS= read -r line; do
+            echo "::notice title=swift-test-ios::$line"
+          done
 
       - name: Generate Xcode project
         working-directory: apple
@@ -72,7 +83,7 @@ jobs:
         working-directory: apple
         run: |
           mkdir -p build_artifacts/out
-          set -o pipefail
+          set +e
           xcodebuild \
             -project AdeetAIApple.xcodeproj \
             -scheme AdeetAIiOS \
@@ -82,13 +93,21 @@ jobs:
             clean build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" 2>&1 | tee build_artifacts/out/xcodebuild-ios-simulator.log
+            CODE_SIGN_IDENTITY="" > build_artifacts/out/xcodebuild-ios-simulator.log 2>&1
+          RC=$?
+          cat build_artifacts/out/xcodebuild-ios-simulator.log
+          if [ $RC -ne 0 ]; then
+            grep -E "error:|BUILD FAILED" build_artifacts/out/xcodebuild-ios-simulator.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=ios-sim-build::$line"
+            done
+            exit $RC
+          fi
 
       - name: Archive unsigned generic iOS device build
         working-directory: apple
         run: |
           mkdir -p build_artifacts/out
-          set -o pipefail
+          set +e
           xcodebuild archive \
             -project AdeetAIApple.xcodeproj \
             -scheme AdeetAIiOS \
@@ -97,7 +116,15 @@ jobs:
             -archivePath build_artifacts/AdeetAI-iOS-unsigned-dev.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" 2>&1 | tee build_artifacts/out/xcodebuild-ios-archive.log
+            CODE_SIGN_IDENTITY="" > build_artifacts/out/xcodebuild-ios-archive.log 2>&1
+          RC=$?
+          cat build_artifacts/out/xcodebuild-ios-archive.log
+          if [ $RC -ne 0 ]; then
+            grep -E "error:|ARCHIVE FAILED" build_artifacts/out/xcodebuild-ios-archive.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=ios-archive::$line"
+            done
+            exit $RC
+          fi
 
       - name: Package iOS development artifacts & checksums
         working-directory: apple
@@ -112,7 +139,12 @@ jobs:
 
           cd build_artifacts/out
           shasum -a 256 AdeetAI-iOS-Simulator-dev.zip AdeetAI-iOS-unsigned-dev.xcarchive.zip | tee SHA256SUMS-iOS.txt
-          ls -la AdeetAI-iOS-Simulator-dev.zip AdeetAI-iOS-unsigned-dev.xcarchive.zip
+          while IFS= read -r line; do
+            echo "::notice title=iOS-artifact::$line"
+          done < SHA256SUMS-iOS.txt
+          stat -f "%N size=%z" AdeetAI-iOS-Simulator-dev.zip AdeetAI-iOS-unsigned-dev.xcarchive.zip | while IFS= read -r line; do
+            echo "::notice title=iOS-size::$line"
+          done
 
       - name: Upload iOS unsigned dev artifacts & logs
         if: always()

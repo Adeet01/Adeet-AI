@@ -26,12 +26,12 @@ public final class AdeetAssistantSession: ObservableObject {
         vault: KeyVaultStore = AppleKeychainVault(),
         orchestrator: ProviderOrchestrator? = nil,
         memoryStore: LocalMemoryStore = LocalMemoryStore(),
-        voice: VoiceController = VoiceController()
+        voice: VoiceController? = nil
     ) {
         self.vault = vault
         self.orchestrator = orchestrator ?? ProviderOrchestrator(vault: vault)
         self.memoryStore = memoryStore
-        self.voice = voice
+        self.voice = voice ?? VoiceController()
     }
 
     public func refreshKeySummary() async {

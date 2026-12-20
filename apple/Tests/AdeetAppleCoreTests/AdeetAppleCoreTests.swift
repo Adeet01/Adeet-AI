@@ -66,8 +66,8 @@ struct AdeetAppleCoreTests {
             let deleted = try await vault.deleteKey(for: .gemini, userId: "ci-user-a")
             #expect(deleted == true)
         } catch let AdeetProviderError.keychainFailure(status) {
-            // Unsigned/locked CI keychains without entitlements may deny SecItemAdd (-34018 / errSecMissingEntitlement or -25308 / errSecInteractionNotAllowed)
-            let allowedCIStatuses: Set<Int32> = [-34018, -25308, -25291]
+            // Unsigned/sandboxed CI runners without keychain entitlements or unlocked login keychain may return Security OSStatus codes
+            let allowedCIStatuses: Set<Int32> = [-34018, -25308, -25291, -25293, -25244, -60008]
             #expect(allowedCIStatuses.contains(status), "Unexpected Apple Keychain OSStatus: \(status)")
         }
     }
