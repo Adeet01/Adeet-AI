@@ -50,7 +50,14 @@ _ACTION_CUE_RE = re.compile(
 )
 
 _META_CHAT_QUESTION_RE = re.compile(
-    r"^\s*(what\s+did\s+i|which\s+.*\bdid\s+i|do\s+you\s+remember|explain|why\s+does|how\s+does|write\s+(a\s+)?(python|js|code|function|script))\b",
+    r"^\s*(what\s+did\s+i|which\s+.*\bdid\s+i|do\s+you\s+remember|explain|why\s+does|how\s+does|"
+    r"(write|create|build|implement|generate|fix|debug|refactor|complete)\s+.*?\b(python|javascript|typescript|rust|swift|java|c\+\+|html|css|sql|code|function|class|script|program|solution|unittest|test_\w+|sentences?)\b|"
+    r"write\s+(?:a\s+|five\s+|two\s+|three\s+|\d+\s+).*?sentences?)\b",
+    re.IGNORECASE,
+)
+
+_EXPLICIT_DESKTOP_LAUNCH_RE = re.compile(
+    r"^\s*(?:open|launch|start|close)\s+(?:vs\s*code|vscode|visual\s+studio\s+code|pycharm|notepad|calculator|terminal|explorer|chrome|edge)\b",
     re.IGNORECASE,
 )
 
@@ -134,7 +141,7 @@ class UniversalExecutionRouter:
             return []
         if is_financial_request(raw):
             return [{"app_id": "amazon", "action": "checkout", "args": {"query": raw}, "clause": raw}]
-        if _META_CHAT_QUESTION_RE.search(low) or not _ACTION_CUE_RE.search(low):
+        if not _EXPLICIT_DESKTOP_LAUNCH_RE.search(low) and (_META_CHAT_QUESTION_RE.search(low) or not _ACTION_CUE_RE.search(low)):
             return []
 
         # Multi-step natural decomposition first when conjunctions connect distinct intents
@@ -196,7 +203,7 @@ class UniversalExecutionRouter:
         if is_financial_request(clause):
             return {"app_id": "amazon", "action": "checkout", "args": {"query": clause}, "clause": clause}
 
-        if _META_CHAT_QUESTION_RE.search(low) or not _ACTION_CUE_RE.search(low):
+        if not _EXPLICIT_DESKTOP_LAUNCH_RE.search(low) and (_META_CHAT_QUESTION_RE.search(low) or not _ACTION_CUE_RE.search(low)):
             return None
 
         matches = search_apps(clause, self.registry, resolver=self.resolver, user_id=user_id, platform=platform, limit=3)

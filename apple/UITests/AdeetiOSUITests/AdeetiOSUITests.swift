@@ -44,7 +44,9 @@ final class AdeetiOSUITests: XCTestCase {
         settingsTab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["ios-active-account"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["ios-save-gemini-btn"].exists)
+        XCTAssertTrue(app.buttons["ios-test-gemini-btn"].exists)
         XCTAssertTrue(app.buttons["ios-voice-perm-btn"].exists)
+        XCTAssertTrue(app.buttons["ios-delete-account-btn"].exists)
     }
 
     @MainActor

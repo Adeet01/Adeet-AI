@@ -88,6 +88,8 @@ class VoiceEngine:
         self._edge_loop_thread = None
         self._edge_loop_lock = threading.Lock()
         self._edge_connector = None
+        self._edge_cooldown_until = 0.0
+        self._edge_last_err = ""
         self._audio_cache: "OrderedDict[tuple, dict]" = OrderedDict()
         self._audio_cache_lock = threading.Lock()
         self._audio_cache_max = 48
@@ -550,17 +552,21 @@ class VoiceEngine:
                 print(f"[ElevenLabs Synth Warning]: {el_err}")
 
         last_err = ""
-        if self.voice_type != "sapi":
+        now_ts = time.time()
+        in_neural_cooldown = (now_ts < getattr(self, "_edge_cooldown_until", 0.0))
+        if self.voice_type != "sapi" and in_neural_cooldown:
+            last_err = self._edge_last_err or "neural_timeout_cooldown"
+        elif self.voice_type != "sapi":
             try:
                 import edge_tts
 
-                neural_budget_sec = max(3.6, min(4.8, float(timeout)))
+                neural_budget_sec = max(2.2, min(3.2, float(timeout)))
                 neural_deadline = time.perf_counter() + neural_budget_sec
                 for idx_c, cand_voice in enumerate(candidates[:2]):
                     rem = neural_deadline - time.perf_counter()
-                    if idx_c > 0 and rem < 1.6:
+                    if idx_c > 0 and rem < 1.2:
                         break
-                    per_timeout = max(2.0, min(3.6 if idx_c == 0 else 2.2, rem))
+                    per_timeout = max(1.6, min(2.4 if idx_c == 0 else 1.8, rem))
                     base_pct = 0 if ("IN" in cand_voice or "Madhur" in cand_voice or "Swara" in cand_voice or "Neerja" in cand_voice or "Prabhat" in cand_voice) else 8
                     v_rate = self._format_edge_rate(rate, default_pct=base_pct)
 
@@ -571,8 +577,8 @@ class VoiceEngine:
                                 v_n,
                                 rate=v_r,
                                 connector=connector,
-                                connect_timeout=3,
-                                receive_timeout=max(3, int(math.ceil(t_lim))),
+                                connect_timeout=1.5,
+                                receive_timeout=max(2, int(math.ceil(t_lim))),
                             )
                             buf = io.BytesIO()
                             async for chunk in communicate.stream():
@@ -584,6 +590,8 @@ class VoiceEngine:
                     try:
                         audio_bytes = self._run_edge_coro(_make_coro(cand_voice, v_rate, per_timeout), timeout_sec=per_timeout)
                         if audio_bytes and len(audio_bytes) > 256:
+                            self._edge_cooldown_until = 0.0
+                            self._edge_last_err = ""
                             gen_ms = round((time.perf_counter() - t0) * 1000, 1)
                             print(f"[VoiceTiming] engine=edge_tts voice={cand_voice} chars={len(clean_text)} ms={gen_ms}")
                             out_edge = {
@@ -597,8 +605,13 @@ class VoiceEngine:
                     except Exception as e:
                         last_err = f"{cand_voice}: {type(e).__name__}"
                         print(f"[VoiceTiming] neural_retry voice={cand_voice} err={type(e).__name__}")
+                if last_err:
+                    self._edge_last_err = f"neural_cooldown({last_err})"
+                    self._edge_cooldown_until = time.time() + 60.0
             except Exception as e:
                 last_err = type(e).__name__
+                self._edge_last_err = f"neural_unavailable({last_err})"
+                self._edge_cooldown_until = time.time() + 60.0
                 print(f"[VoiceTiming] neural_unavailable err={last_err} -> sapi_fallback")
 
         wav_bytes = self._synthesize_sapi_wav(clean_text, rate=rate)

@@ -7,8 +7,9 @@ requiring a PBKDF2 password (Creator authenticates via Google/Firebase in produc
 import sys
 import os
 
-PROJECT_DIR = r"C:\Users\ADEET\.gemini\antigravity\scratch\jarvis-ai-assistant"
-sys.path.insert(0, PROJECT_DIR)
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_DIR not in sys.path:
+    sys.path.insert(0, PROJECT_DIR)
 
 from core.auth_engine import AuthEngine, CREATOR_EMAIL, CREATOR_NAME, CREATOR_DISPLAY
 

@@ -2953,6 +2953,7 @@ pre { overflow-x: auto; }
   let winSpeechVolume = Math.max(0.2, Math.min(1.0, parseFloat(localStorage.getItem('adeet_win_speech_volume') || '1.0') || 1.0));
 
   function syncWinTtsBar(state, labelText) {
+    window._winTtsPlaybackState = state || 'idle';
     const bar = $('#winTtsBar');
     const lbl = $('#winTtsStatus');
     const prBtn = $('#btnWinTtsPauseResume');
@@ -3295,7 +3296,7 @@ pre { overflow-x: auto; }
         const langGuess = window._winStreamLockedLang || detectSpeechLang(cleanChunk);
         const ac = new AbortController();
         window._ttsAbortControllers.push(ac);
-        const tm = setTimeout(() => ac.abort(), 7500);
+        const tm = setTimeout(() => ac.abort(), 12000);
         const tReq0 = performance.now();
         if (window._lastVoiceTimings && window._lastVoiceTimings.firstTtsRequestMs === null) {
           window._lastVoiceTimings.firstTtsRequestMs = Math.round(tReq0 - window._lastVoiceTimings.promptStartMs);
@@ -3397,7 +3398,7 @@ pre { overflow-x: auto; }
               }
               if (window._ttsSessionId !== mySession) break;
 
-              syncWinTtsBar('speaking', 'Speaking...');
+              syncWinTtsBar('fetching', 'Starting voice...');
               const objUrl = URL.createObjectURL(blob);
               window._ttsActiveObjectUrls.push(objUrl);
               await new Promise((resolve) => {
@@ -3406,16 +3407,6 @@ pre { overflow-x: auto; }
                 audio.volume = winSpeechVolume;
                 window._activeTtsAudio = audio;
                 const tPlayStart = performance.now();
-                if (!window._winStreamFirstPlayAt) window._winStreamFirstPlayAt = tPlayStart;
-                if (window._lastVoiceTimings) {
-                  window._lastVoiceTimings.chunks++;
-                  if (window._lastVoiceTimings.firstSpeechAudioMs === null) {
-                    window._lastVoiceTimings.firstSpeechAudioMs = Math.round(tPlayStart - window._lastVoiceTimings.promptStartMs);
-                  }
-                  if (window._winStreamLastEndedAt > 0) {
-                    window._lastVoiceTimings.interChunkGapsMs.push(Math.max(0, Math.round(tPlayStart - window._winStreamLastEndedAt)));
-                  }
-                }
                 let settled = false;
                 const fin = () => {
                   if (settled) return;
@@ -3432,9 +3423,33 @@ pre { overflow-x: auto; }
                   });
                 }
                 audio.onended = fin;
-                audio.onerror = fin;
+                audio.onerror = () => {
+                  syncWinTtsBar('error', 'Audio playback error');
+                  fin();
+                };
                 const p = audio.play();
-                if (p && p.catch) p.catch(fin);
+                const markPlaying = () => {
+                  if (settled || window._ttsSessionId !== mySession) return;
+                  syncWinTtsBar('speaking', 'Speaking...');
+                  if (!window._winStreamFirstPlayAt) window._winStreamFirstPlayAt = tPlayStart;
+                  if (window._lastVoiceTimings) {
+                    window._lastVoiceTimings.chunks++;
+                    if (window._lastVoiceTimings.firstSpeechAudioMs === null) {
+                      window._lastVoiceTimings.firstSpeechAudioMs = Math.round(tPlayStart - window._lastVoiceTimings.promptStartMs);
+                    }
+                    if (window._winStreamLastEndedAt > 0) {
+                      window._lastVoiceTimings.interChunkGapsMs.push(Math.max(0, Math.round(tPlayStart - window._winStreamLastEndedAt)));
+                    }
+                  }
+                };
+                if (p && typeof p.then === 'function') {
+                  p.then(markPlaying).catch(() => {
+                    syncWinTtsBar('error', 'Playback blocked or failed');
+                    fin();
+                  });
+                } else {
+                  markPlaying();
+                }
               });
             } catch (e) {
               if (window._ttsSessionId !== mySession || (e && e.name === 'AbortError')) break;

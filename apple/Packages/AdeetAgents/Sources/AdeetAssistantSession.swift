@@ -4,6 +4,24 @@ import AdeetFoundation
 import AdeetAIProviders
 import AdeetMemory
 
+public struct UserDataDeletionReport: Sendable, Equatable {
+    public let userId: String
+    public let deletedMemoryData: Bool
+    public let deletedKeychainKeys: Bool
+    public let errors: [String]
+
+    public var fullyDeleted: Bool {
+        errors.isEmpty
+    }
+
+    public init(userId: String, deletedMemoryData: Bool, deletedKeychainKeys: Bool, errors: [String]) {
+        self.userId = userId
+        self.deletedMemoryData = deletedMemoryData
+        self.deletedKeychainKeys = deletedKeychainKeys
+        self.errors = errors
+    }
+}
+
 @MainActor
 public final class AdeetAssistantSession: ObservableObject {
     @Published public private(set) var account: AuthenticatedAccount = .defaultLocal
@@ -19,7 +37,12 @@ public final class AdeetAssistantSession: ObservableObject {
     @Published public var voiceOutputEnabled: Bool = false
     @Published public var desktopControlEnabled: Bool = false
     @Published public private(set) var isSpeaking: Bool = false
+    @Published public private(set) var isListening: Bool = false
+    @Published public private(set) var liveTranscript: String = ""
     @Published public private(set) var voicePermissions: VoicePermissionsSnapshot
+    @Published public private(set) var providerTestResults: [AIProviderKind: ProviderConnectionTestResult] = [:]
+    @Published public private(set) var testingProviders: Set<AIProviderKind> = []
+    @Published public private(set) var desktopCapabilities: MacDesktopControlCapabilities = MacDesktopControlCapabilities.current()
 
     private let vault: KeyVaultStore
     private let orchestrator: ProviderOrchestrator
@@ -43,6 +66,25 @@ public final class AdeetAssistantSession: ObservableObject {
         resolvedVoice.$isSpeaking
             .receive(on: RunLoop.main)
             .sink { [weak self] val in self?.isSpeaking = val }
+            .store(in: &cancellables)
+
+        resolvedVoice.$isListening
+            .receive(on: RunLoop.main)
+            .sink { [weak self] val in self?.isListening = val }
+            .store(in: &cancellables)
+
+        resolvedVoice.$recognizedTranscript
+            .receive(on: RunLoop.main)
+            .sink { [weak self] txt in self?.liveTranscript = txt }
+            .store(in: &cancellables)
+
+        resolvedVoice.$lastVoiceError
+            .receive(on: RunLoop.main)
+            .sink { [weak self] err in
+                if let err, !err.isEmpty {
+                    self?.lastError = err
+                }
+            }
             .store(in: &cancellables)
 
         resolvedVoice.$permissions
@@ -303,5 +345,109 @@ public final class AdeetAssistantSession: ObservableObject {
 
     public func stopSpeaking() {
         voice.stopSpeaking()
+    }
+
+    public func toggleVoiceListening() async {
+        if voice.isListening {
+            let captured = voice.recognizedTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+            voice.stopListening()
+            if !captured.isEmpty {
+                await sendMessage(captured)
+            }
+            return
+        }
+        _ = await voice.startListening { [weak self] transcript in
+            guard let self else { return }
+            Task { @MainActor in
+                await self.sendMessage(transcript)
+            }
+        }
+    }
+
+    public func stopVoiceListening() {
+        voice.stopListening()
+    }
+
+    public func testProviderConnection(_ provider: AIProviderKind) async -> ProviderConnectionTestResult {
+        guard account.isSignedIn, !userId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            let errRes = ProviderConnectionTestResult(
+                provider: provider,
+                ok: false,
+                model: providerConfig.model(for: provider),
+                statusMessage: AdeetProviderError.unauthorizedUserScope.localizedDescription
+            )
+            providerTestResults[provider] = errRes
+            return errRes
+        }
+        testingProviders.insert(provider)
+        defer { testingProviders.remove(provider) }
+
+        let result = await orchestrator.testConnection(for: provider, userId: userId, config: providerConfig)
+        providerTestResults[provider] = result
+        return result
+    }
+
+    public func deleteAccountData(confirmed: Bool) async -> UserDataDeletionReport {
+        guard confirmed else {
+            return UserDataDeletionReport(
+                userId: userId,
+                deletedMemoryData: false,
+                deletedKeychainKeys: false,
+                errors: ["Explicit confirmation is required before permanent local data deletion."]
+            )
+        }
+        let targetUserId = userId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard account.isSignedIn, !targetUserId.isEmpty else {
+            return UserDataDeletionReport(
+                userId: targetUserId,
+                deletedMemoryData: false,
+                deletedKeychainKeys: false,
+                errors: [AdeetProviderError.unauthorizedUserScope.localizedDescription]
+            )
+        }
+
+        stopSpeaking()
+        voice.stopListening()
+
+        var errors: [String] = []
+        var memoryDeleted = false
+        var keysDeleted = false
+
+        do {
+            let memReport = try await memoryStore.deleteAllUserData(userId: targetUserId)
+            memoryDeleted = memReport.succeeded
+            errors.append(contentsOf: memReport.errors)
+        } catch {
+            errors.append("Local storage cleanup failed: \(error.localizedDescription)")
+        }
+
+        do {
+            try await vault.deleteAllKeys(userId: targetUserId)
+            keysDeleted = true
+        } catch {
+            errors.append("Keychain cleanup failed: \(error.localizedDescription)")
+        }
+
+        if memoryDeleted {
+            messages = []
+        }
+        if keysDeleted {
+            providerTestResults = [:]
+            await refreshKeySummary()
+        }
+
+        if !errors.isEmpty {
+            lastError = errors.joined(separator: " ")
+        } else {
+            lastError = nil
+            lastProviderStatus = "All local data & Keychain keys deleted for \(account.displayName)"
+        }
+
+        return UserDataDeletionReport(
+            userId: targetUserId,
+            deletedMemoryData: memoryDeleted,
+            deletedKeychainKeys: keysDeleted,
+            errors: errors
+        )
     }
 }

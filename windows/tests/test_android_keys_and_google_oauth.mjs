@@ -11,7 +11,8 @@ import vm from "vm";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, "..");
+const CAND1 = path.resolve(__dirname, "..");
+const ROOT = fs.existsSync(path.join(CAND1, "android")) ? CAND1 : path.resolve(CAND1, "..");
 const HTML_PATH = path.join(ROOT, "android", "app", "src", "main", "assets", "www", "index.html");
 const html = fs.readFileSync(HTML_PATH, "utf8");
 

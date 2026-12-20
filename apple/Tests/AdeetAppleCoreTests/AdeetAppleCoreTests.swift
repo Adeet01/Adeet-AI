@@ -45,6 +45,65 @@ struct MockVoicePermissions: VoicePermissionChecking {
     func requestVoiceAccess() async -> VoicePermissionsSnapshot { requested }
 }
 
+@MainActor
+final class MockSpeechCaptureBackend: SpeechCaptureBackend {
+    var shouldThrowOnStart: Error?
+    private(set) var startCount = 0
+    private(set) var stopCount = 0
+    private var onTranscript: (@MainActor @Sendable (SpeechCaptureEvent) -> Void)?
+    private var onFailure: (@MainActor @Sendable (String) -> Void)?
+
+    func startCapture(
+        onTranscript: @escaping @MainActor @Sendable (SpeechCaptureEvent) -> Void,
+        onFailure: @escaping @MainActor @Sendable (String) -> Void
+    ) throws {
+        startCount += 1
+        if let err = shouldThrowOnStart {
+            throw err
+        }
+        self.onTranscript = onTranscript
+        self.onFailure = onFailure
+    }
+
+    func stopCapture() {
+        stopCount += 1
+        onTranscript = nil
+        onFailure = nil
+    }
+
+    func emitTranscript(_ text: String, isFinal: Bool) {
+        onTranscript?(SpeechCaptureEvent(transcript: text, isFinal: isFinal))
+    }
+
+    func emitFailure(_ message: String) {
+        onFailure?(message)
+    }
+}
+
+actor FailingDeleteKeyVault: KeyVaultStore {
+    private let delegate = InMemoryKeyVault()
+
+    func setKey(_ rawKey: String, for provider: AIProviderKind, userId: String) async throws {
+        try await delegate.setKey(rawKey, for: provider, userId: userId)
+    }
+
+    func getKey(for provider: AIProviderKind, userId: String) async throws -> String? {
+        try await delegate.getKey(for: provider, userId: userId)
+    }
+
+    func deleteKey(for provider: AIProviderKind, userId: String) async throws -> Bool {
+        throw AdeetProviderError.keychainFailure(-25308)
+    }
+
+    func deleteAllKeys(userId: String) async throws {
+        throw AdeetProviderError.keychainFailure(-25308)
+    }
+
+    func safeSummary(userId: String) async throws -> UserKeySummary {
+        try await delegate.safeSummary(userId: userId)
+    }
+}
+
 @Suite("Adeet Apple Core QA Suite")
 struct AdeetAppleCoreTests {
 
@@ -311,19 +370,62 @@ struct AdeetAppleCoreTests {
         #expect(session2.voiceOutputEnabled == true)
     }
 
-    @Test("Voice lifecycle and microphone permission gating handle granted and denied states")
+    @Test("Voice lifecycle, live transcript forwarding, interruption handling, and permission gating")
     @MainActor
     func voiceLifecycleAndPermissions() async throws {
+        let capture = MockSpeechCaptureBackend()
         let grantedVoice = VoiceController(
             permissionChecker: MockVoicePermissions(
                 initial: VoicePermissionsSnapshot(microphone: .undetermined, speechRecognition: .undetermined),
                 requested: VoicePermissionsSnapshot(microphone: .granted, speechRecognition: .granted)
-            )
+            ),
+            speechCapture: capture
         )
-        #expect(await grantedVoice.startListening() == true)
+        @MainActor
+        final class FinalHolder {
+            var text = ""
+        }
+        let finalHolder = FinalHolder()
+        #expect(await grantedVoice.startListening { final in
+            MainActor.assumeIsolated {
+                finalHolder.text = final
+            }
+        } == true)
         #expect(grantedVoice.isListening == true)
-        grantedVoice.stopListening()
+        capture.emitTranscript("Open", isFinal: false)
+        #expect(grantedVoice.recognizedTranscript == "Open")
+        capture.emitTranscript("Open studio", isFinal: true)
+        #expect(finalHolder.text == "Open studio")
         #expect(grantedVoice.isListening == false)
+        #expect(capture.stopCount >= 2)
+
+        // Start failure must keep isListening == false
+        let failingCapture = MockSpeechCaptureBackend()
+        failingCapture.shouldThrowOnStart = SpeechCaptureError.audioInputUnavailable
+        let failStartVoice = VoiceController(
+            permissionChecker: MockVoicePermissions(
+                initial: VoicePermissionsSnapshot(microphone: .granted, speechRecognition: .granted),
+                requested: VoicePermissionsSnapshot(microphone: .granted, speechRecognition: .granted)
+            ),
+            speechCapture: failingCapture
+        )
+        #expect(await failStartVoice.startListening() == false)
+        #expect(failStartVoice.isListening == false)
+        #expect(failStartVoice.lastVoiceError?.contains("audio input") == true)
+
+        // Audio interruption releases capture and stops listening cleanly
+        let interruptCapture = MockSpeechCaptureBackend()
+        let interruptVoice = VoiceController(
+            permissionChecker: MockVoicePermissions(
+                initial: VoicePermissionsSnapshot(microphone: .granted, speechRecognition: .granted),
+                requested: VoicePermissionsSnapshot(microphone: .granted, speechRecognition: .granted)
+            ),
+            speechCapture: interruptCapture
+        )
+        #expect(await interruptVoice.startListening() == true)
+        interruptCapture.emitFailure(SpeechCaptureError.interrupted.errorDescription!)
+        #expect(interruptVoice.isListening == false)
+        #expect(interruptVoice.lastVoiceError?.contains("interrupted") == true)
 
         grantedVoice.speak("Hello Adeet")
         #expect(grantedVoice.playbackState == .speaking)
@@ -335,7 +437,8 @@ struct AdeetAppleCoreTests {
             permissionChecker: MockVoicePermissions(
                 initial: VoicePermissionsSnapshot(microphone: .denied, speechRecognition: .denied),
                 requested: VoicePermissionsSnapshot(microphone: .denied, speechRecognition: .denied)
-            )
+            ),
+            speechCapture: MockSpeechCaptureBackend()
         )
         #expect(await deniedVoice.startListening() == false)
         #expect(deniedVoice.isListening == false)
@@ -368,17 +471,30 @@ struct AdeetAppleCoreTests {
             // Expected on both macOS and iOS when opt-in / approval missing
         }
 
-        controller.desktopControlEnabled = true
+        let devController = MacDesktopController(
+            desktopControlEnabled: true,
+            capabilities: MacDesktopControlCapabilities(isAppSandboxed: false)
+        )
         #if os(macOS)
         do {
-            try controller.openApplication(named: "AdeetNonExistentApp_XYZ", approved: true)
+            try devController.openApplication(named: "AdeetNonExistentApp_XYZ", approved: true)
             Issue.record("Expected launchFailed for missing macOS app")
         } catch DesktopControlError.launchFailed {
-            // Expected on macOS
+            // Expected on macOS Developer ID build
+        }
+        let masController = MacDesktopController(
+            desktopControlEnabled: true,
+            capabilities: MacDesktopControlCapabilities(isAppSandboxed: true)
+        )
+        do {
+            try masController.openApplication(named: "TextEdit", approved: true)
+            Issue.record("Expected unsupportedOnPlatform under Mac App Store Sandbox")
+        } catch DesktopControlError.unsupportedOnPlatform {
+            // Expected under Mac App Store Sandbox
         }
         #else
         do {
-            try controller.openApplication(named: "TextEdit", approved: true)
+            try devController.openApplication(named: "TextEdit", approved: true)
             Issue.record("Expected unsupportedOnPlatform on iOS")
         } catch DesktopControlError.unsupportedOnPlatform {
             // Expected on iOS
@@ -438,5 +554,88 @@ struct AdeetAppleCoreTests {
         } catch let AdeetProviderError.allProvidersFailed(reasons) {
             #expect(reasons.first?.lowercased().contains("offline") == true)
         }
+    }
+
+    @Test("Per-user local data deletion requires confirmation, isolates other users, and reports partial failures truthfully")
+    @MainActor
+    func perUserAccountDeletionAndIsolation() async throws {
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("adeet-delete-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let store = LocalMemoryStore(baseDirectory: tmp)
+        let vault = InMemoryKeyVault()
+        let session = AdeetAssistantSession(vault: vault, memoryStore: store)
+
+        await session.signIn(userId: "alice", displayName: "Alice")
+        _ = await session.saveAPIKey("AIzaSyAliceDeleteKey_1111", for: .gemini)
+        await session.saveUserMemory("Alice private preference")
+        await session.sendMessage("What time is it?", streaming: false)
+
+        await session.signIn(userId: "bob", displayName: "Bob")
+        _ = await session.saveAPIKey("gsk_BobStaySafeKey_2222", for: .groq)
+        await session.saveUserMemory("Bob stays intact")
+
+        await session.signIn(userId: "alice", displayName: "Alice")
+        let unconfirmed = await session.deleteAccountData(confirmed: false)
+        #expect(unconfirmed.fullyDeleted == false)
+        #expect((try await store.loadMemories(userId: "alice")).count == 1)
+
+        let deleted = await session.deleteAccountData(confirmed: true)
+        #expect(deleted.fullyDeleted == true)
+        #expect(deleted.deletedMemoryData == true)
+        #expect(deleted.deletedKeychainKeys == true)
+        #expect((try await store.loadMemories(userId: "alice")).isEmpty)
+        #expect((try await store.loadConversations(userId: "alice")).isEmpty)
+        #expect((try await vault.getKey(for: .gemini, userId: "alice")) == nil)
+
+        // Bob must remain completely untouched
+        #expect((try await store.loadMemories(userId: "bob")).count == 1)
+        #expect((try await vault.getKey(for: .groq, userId: "bob")) == "gsk_BobStaySafeKey_2222")
+
+        // Partial deletion failure must be reported truthfully
+        let partialSession = AdeetAssistantSession(vault: FailingDeleteKeyVault(), memoryStore: store)
+        await partialSession.signIn(userId: "carol", displayName: "Carol")
+        await partialSession.saveUserMemory("Carol memory")
+        let partialRep = await partialSession.deleteAccountData(confirmed: true)
+        #expect(partialRep.fullyDeleted == false)
+        #expect(partialRep.deletedMemoryData == true)
+        #expect(partialRep.deletedKeychainKeys == false)
+        #expect(!partialRep.errors.isEmpty)
+    }
+
+    @Test("Provider connection tests verify each provider and redact secret keys from errors")
+    @MainActor
+    func providerConnectionTestingRedactsSecrets() async throws {
+        let vault = InMemoryKeyVault()
+        try await vault.setKey("AIzaSyValidGem_1234", for: .gemini, userId: "tester")
+        try await vault.setKey("gsk_BadEchoKey_9999", for: .groq, userId: "tester")
+
+        let transport = MockHTTPTransport { req in
+            let url = req.url!
+            if url.host?.contains("googleapis.com") == true {
+                let okBody = Data(#"{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}"#.utf8)
+                return (okBody, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+            let errBody = Data(#"{"error":{"message":"Invalid key gsk_BadEchoKey_9999"}}"#.utf8)
+            return (errBody, HTTPURLResponse(url: url, statusCode: 401, httpVersion: nil, headerFields: nil)!)
+        }
+
+        let orchestrator = ProviderOrchestrator(vault: vault, transport: transport)
+        let session = AdeetAssistantSession(vault: vault, orchestrator: orchestrator)
+        await session.signIn(userId: "tester", displayName: "Tester")
+
+        let gemRes = await session.testProviderConnection(.gemini)
+        #expect(gemRes.ok == true)
+        #expect(gemRes.statusMessage.contains("Connected"))
+
+        let groqRes = await session.testProviderConnection(.groq)
+        #expect(groqRes.ok == false)
+        #expect(groqRes.statusMessage.contains("401"))
+        #expect(!groqRes.statusMessage.contains("gsk_BadEchoKey_9999"))
+        #expect(groqRes.statusMessage.contains("[REDACTED]"))
+
+        let oaiRes = await session.testProviderConnection(.openai)
+        #expect(oaiRes.ok == false)
+        #expect(oaiRes.statusMessage.contains("No OpenAI API key"))
     }
 }

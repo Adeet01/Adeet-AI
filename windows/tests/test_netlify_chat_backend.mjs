@@ -17,11 +17,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SITE_ROOT = path.resolve(__dirname, "..", "website");
+const CAND_WEB = path.resolve(__dirname, "..", "website");
+const SITE_ROOT = fs.existsSync(path.join(CAND_WEB, "netlify")) ? CAND_WEB : path.resolve(__dirname, "..", "..");
 
 const tmpStoreDir = fs.mkdtempSync(path.join(os.tmpdir(), "adeet_netlify_chat_test_"));
 process.env.ADEET_LOCAL_TEST_STORE_DIR = tmpStoreDir;
@@ -66,12 +67,12 @@ function makeSignedHmacToken(uid, email) {
 
 async function runTests() {
   const healthHandler = require(path.join(SITE_ROOT, "netlify/functions/health.js")).handler;
-  const chatHandler = (await import(new URL("../website/netlify/functions/chat.mjs", import.meta.url).href)).default;
-  const streamHandler = (await import(new URL("../website/netlify/functions/chat-stream.mjs", import.meta.url).href)).default;
-  const chatsHandler = (await import(new URL("../website/netlify/functions/chats.mjs", import.meta.url).href)).default;
-  const keysHandler = (await import(new URL("../website/netlify/functions/keys.mjs", import.meta.url).href)).default;
-  const { sanitizeErrorMessage, verifyWebCaller } = await import(new URL("../website/netlify/lib/chat_core.mjs", import.meta.url).href);
-  const { deleteAllUserKeys, getUserKeysStore } = await import(new URL("../website/netlify/lib/user_keys.mjs", import.meta.url).href);
+  const chatHandler = (await import(pathToFileURL(path.join(SITE_ROOT, "netlify/functions/chat.mjs")).href)).default;
+  const streamHandler = (await import(pathToFileURL(path.join(SITE_ROOT, "netlify/functions/chat-stream.mjs")).href)).default;
+  const chatsHandler = (await import(pathToFileURL(path.join(SITE_ROOT, "netlify/functions/chats.mjs")).href)).default;
+  const keysHandler = (await import(pathToFileURL(path.join(SITE_ROOT, "netlify/functions/keys.mjs")).href)).default;
+  const { sanitizeErrorMessage, verifyWebCaller } = await import(pathToFileURL(path.join(SITE_ROOT, "netlify/lib/chat_core.mjs")).href);
+  const { deleteAllUserKeys, getUserKeysStore } = await import(pathToFileURL(path.join(SITE_ROOT, "netlify/lib/user_keys.mjs")).href);
 
   const aliceToken = makeSignedHmacToken("uid_alice_chat_1", "alice@example.com");
   const bobToken = makeSignedHmacToken("uid_bob_chat_2", "bob@example.com");

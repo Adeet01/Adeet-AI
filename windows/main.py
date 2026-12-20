@@ -348,8 +348,7 @@ def get_current_user(allow_os_fallback=None):
         try:
             path = request.path
             allow_os_fallback = (
-                not path.startswith('/api/') or 
-                path.startswith('/api/agent/') or
+                not path.startswith('/api/') or
                 path in ('/api/auth/session', '/api/auth/restore')
             )
         except Exception:
@@ -367,7 +366,7 @@ def require_verified_user():
     Blocks unverified accounts from executing protected actions.
     Only users with email_verified == 1 (or confirmed verified Creator) are permitted.
     """
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return False, jsonify({"status": "error", "message": "Authentication required. Please sign in."}), 401
 
@@ -395,7 +394,7 @@ def require_creator():
     Only authenticated Adeet (kumaradeet22@gmail.com) with role 'creator' can access administrative/owner routes.
     Never trusts client-side role information. Rejects non-creators with HTTP 403 Forbidden.
     """
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return False, jsonify({"status": "error", "message": "Authentication required. Please sign in."}), 401
 
@@ -412,10 +411,7 @@ def _extract_request_token():
     auth_header = request.headers.get('Authorization', '')
     if auth_header.startswith('Bearer '):
         return auth_header[7:].strip()
-    token = request.cookies.get('adeet_auth_token')
-    if not token and _is_local_desktop_request():
-        token, _ = auth_engine.get_os_session()
-    return token
+    return request.cookies.get('adeet_auth_token')
 
 
 def require_creator_trusted():
@@ -576,7 +572,7 @@ def api_me():
 
 @app.route('/api/auth/profile', methods=['POST', 'PUT', 'PATCH'])
 def api_update_profile():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required"}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -2078,13 +2074,24 @@ def chat():
     safe_stored_message = redact_signed_urls_in_text(message)
     auth_hdr = request.headers.get('Authorization', '')
     is_mobile = (request.headers.get('X-Adeet-Client', '').strip().lower() == 'android')
-    user = get_current_user(allow_os_fallback=_is_local_desktop_request())
+    user = get_current_user(allow_os_fallback=False)
     if (is_mobile or auth_hdr.startswith('Bearer ')) and not user:
         return jsonify({
             "status": "error",
             "error": "SESSION_EXPIRED",
             "message": "Session expired. Please sign in again."
         }), 401
+    if not user:
+        return jsonify({
+            "status": "error",
+            "code": "AUTH_REQUIRED",
+            "message": "Authentication required. Please sign in."
+        }), 401
+    if not user.get("email_verified") and user.get("role") != "creator":
+        return jsonify({
+            "status": "error",
+            "message": "Email verification required. Please verify your email before accessing protected features."
+        }), 403
     chat_id = data.get('chat_id') or data.get('conversation_id')
     client_msg_id = data.get('client_msg_id')
     if user:
@@ -2243,7 +2250,11 @@ def chat():
             user_key_cfg["model_ollama"] = req_model
 
     # ─── Unified Voice & Chat Command Engine (Instagram, Smart Home, Automation) ───
-    if user and not images_payload and not attached_blocks:
+    _is_explicit_launch = bool(re.match(r"^\s*(?:open|launch|start|close)\s+(?!https?://|www\.)[a-z0-9 ._+\-]{2,48}$", message.strip(), re.IGNORECASE))
+    _bypass_cmd_routing = (str(req_mode or "").strip().lower() == "code") or (
+        not _is_explicit_launch and ai_engine.is_coding_request(message, mode=req_mode)
+    )
+    if user and not images_payload and not attached_blocks and not _bypass_cmd_routing:
         cmd_source = str(data.get("source") or ("voice" if voice_reply else "chat")).strip().lower()
         def _cmd_ai_fn(p_txt):
             return ai_engine.generate_response(
@@ -3103,19 +3114,20 @@ def agent_v2_stream():
         return jsonify({"status": "error", "message": "No task provided"}), 400
     effective_task = _append_agent_attachments(task, data.get("attachments"))
 
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
+    if not user:
+        return jsonify({"status": "error", "code": "AUTH_REQUIRED", "message": "Authentication required."}), 401
     chat_id = data.get('chat_id') or data.get('conversation_id')
-    if user:
-        title = task[:45] if task else "Agent Mission"
-        if chat_id:
-            conv = auth_engine.get_conversation(user["user_id"], chat_id)
-            if not conv:
-                new_conv = auth_engine.create_conversation(user["user_id"], title=title, conversation_id=chat_id)
-                chat_id = new_conv["id"]
-        else:
-            new_conv = auth_engine.create_conversation(user["user_id"], title=title)
+    title = task[:45] if task else "Agent Mission"
+    if chat_id:
+        conv = auth_engine.get_conversation(user["user_id"], chat_id)
+        if not conv:
+            new_conv = auth_engine.create_conversation(user["user_id"], title=title, conversation_id=chat_id)
             chat_id = new_conv["id"]
-        auth_engine.save_message(user["user_id"], chat_id, "user", task, metadata={"mode": "agent"})
+    else:
+        new_conv = auth_engine.create_conversation(user["user_id"], title=title)
+        chat_id = new_conv["id"]
+    auth_engine.save_message(user["user_id"], chat_id, "user", task, metadata={"mode": "agent"})
 
     def generate_events():
         q = queue.Queue()
@@ -3206,7 +3218,7 @@ def chat_stream():
 
     auth_hdr = request.headers.get('Authorization', '')
     is_mobile = (request.headers.get('X-Adeet-Client', '').strip().lower() == 'android')
-    stream_user = get_current_user(allow_os_fallback=_is_local_desktop_request())
+    stream_user = get_current_user(allow_os_fallback=False)
     if (is_mobile or auth_hdr.startswith('Bearer ')) and not stream_user:
         return jsonify({
             "status": "error",
@@ -3215,6 +3227,11 @@ def chat_stream():
         }), 401
     if not stream_user:
         return jsonify({"status": "error", "code": "AUTH_REQUIRED", "message": "Authentication required."}), 401
+    if not stream_user.get("email_verified") and stream_user.get("role") != "creator":
+        return jsonify({
+            "status": "error",
+            "message": "Email verification required. Please verify your email before accessing protected features."
+        }), 403
 
     # Direct local Computer Use commands in streaming chat/voice work even without cloud API keys
     _cu_stream_low = message.strip().lower()
@@ -3274,6 +3291,10 @@ def chat_stream():
         try:
             # ─── Unified Voice & Chat Command Engine in Streaming Mode ───
             cmd_source = str(data.get("source") or "chat").strip().lower()
+            _is_explicit_stream_launch = bool(re.match(r"^\s*(?:open|launch|start|close)\s+(?!https?://|www\.)[a-z0-9 ._+\-]{2,48}$", message.strip(), re.IGNORECASE))
+            _bypass_stream_cmd = (str(mode or "").strip().lower() == "code") or (
+                not _is_explicit_stream_launch and ai_engine.is_coding_request(message, mode=mode)
+            )
             def _stream_cmd_ai(p_txt):
                 return ai_engine.generate_response(
                     p_txt,
@@ -3284,7 +3305,7 @@ def chat_stream():
                     user_key_config=stream_user_key_cfg,
                     conversation_id=stream_chat_id or "",
                 )
-            cmd_out = command_engine.handle_natural_command(
+            cmd_out = {"handled": False} if _bypass_stream_cmd else command_engine.handle_natural_command(
                 stream_user["user_id"],
                 message,
                 source=cmd_source,
@@ -5280,7 +5301,7 @@ def api_verify_device_otp():
 
 @app.route('/api/auth/sessions', methods=['GET'])
 def api_list_user_sessions():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     tok = _extract_request_token()
@@ -5290,7 +5311,7 @@ def api_list_user_sessions():
 
 @app.route('/api/auth/sessions/revoke', methods=['POST', 'DELETE'])
 def api_revoke_user_session():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5490,7 +5511,7 @@ def api_owner_emergency_stop():
 
 @app.route('/api/broadcasts/active', methods=['GET'])
 def api_broadcasts_active():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     return jsonify({"status": "success", "broadcasts": auth_engine.list_active_broadcasts_for_user()})
@@ -5528,7 +5549,7 @@ def api_owner_broadcasts():
 
 @app.route('/api/integrations/platforms', methods=['GET'])
 def api_integrations_platforms():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     platforms = social_oauth.list_platforms_status(user["user_id"])
@@ -5543,7 +5564,7 @@ def api_integrations_platforms():
 
 @app.route('/api/integrations/accounts', methods=['GET'])
 def api_integrations_accounts():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     platform = request.args.get('platform')
@@ -5552,7 +5573,7 @@ def api_integrations_accounts():
 
 @app.route('/api/integrations/<platform>/connect', methods=['POST'])
 def api_integrations_connect(platform):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5599,7 +5620,7 @@ def api_integrations_callback(platform):
 
 @app.route('/api/integrations/accounts/<account_id>/sync', methods=['POST'])
 def api_integrations_sync(account_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = social_oauth.sync_account(user["user_id"], account_id)
@@ -5608,7 +5629,7 @@ def api_integrations_sync(account_id):
 
 @app.route('/api/integrations/accounts/<account_id>/disconnect', methods=['POST', 'DELETE'])
 def api_integrations_disconnect(account_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = social_oauth.disconnect_account(user["user_id"], account_id)
@@ -5619,7 +5640,7 @@ def api_integrations_disconnect(account_id):
 
 @app.route('/api/gmail/messages', methods=['GET'])
 def api_gmail_messages():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = gmail_engine.list_messages(
@@ -5634,7 +5655,7 @@ def api_gmail_messages():
 
 @app.route('/api/gmail/messages/<message_id>', methods=['GET'])
 def api_gmail_read_message(message_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = gmail_engine.read_message(user["user_id"], message_id, account_id=request.args.get('account_id'))
@@ -5643,7 +5664,7 @@ def api_gmail_read_message(message_id):
 
 @app.route('/api/gmail/summarize', methods=['POST'])
 def api_gmail_summarize():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5659,7 +5680,7 @@ def api_gmail_summarize():
 
 @app.route('/api/gmail/drafts', methods=['GET', 'POST'])
 def api_gmail_drafts():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     if request.method == 'GET':
@@ -5682,7 +5703,7 @@ def api_gmail_drafts():
 
 @app.route('/api/gmail/send', methods=['POST'])
 def api_gmail_send():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5705,7 +5726,7 @@ def api_gmail_send():
 
 @app.route('/api/browse/live', methods=['POST'])
 def api_browse_live():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5722,7 +5743,7 @@ def api_browse_live():
 
 @app.route('/api/browse/status/<session_id>', methods=['GET'])
 def api_browse_status(session_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = live_browser_service.get_session_status(session_id)
@@ -5817,7 +5838,7 @@ def api_agent_browser_run():
 
 @app.route('/api/browse/stop/<session_id>', methods=['POST'])
 def api_browse_stop(session_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = live_browser_service.stop_session(session_id)
@@ -5828,7 +5849,7 @@ def api_browse_stop(session_id):
 
 @app.route('/api/youtube/channel', methods=['GET', 'PUT'])
 def api_yt_oauth_channel():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     if request.method == 'GET':
@@ -5844,7 +5865,7 @@ def api_yt_oauth_channel():
 
 @app.route('/api/youtube/playlists', methods=['GET', 'POST'])
 def api_yt_oauth_playlists():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     if request.method == 'GET':
@@ -5864,7 +5885,7 @@ def api_yt_oauth_playlists():
 
 @app.route('/api/youtube/analytics', methods=['GET'])
 def api_yt_oauth_analytics():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = youtube_publisher.get_video_analytics(
@@ -5879,7 +5900,7 @@ def api_yt_oauth_analytics():
 
 @app.route('/api/youtube/metadata/ai', methods=['POST'])
 def api_yt_ai_metadata():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5889,7 +5910,7 @@ def api_yt_ai_metadata():
 
 @app.route('/api/youtube/upload', methods=['POST'])
 def api_yt_oauth_upload():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5912,7 +5933,7 @@ def api_yt_oauth_upload():
 
 @app.route('/api/instagram/media', methods=['GET', 'POST'])
 def api_ig_media():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     if request.method == 'GET':
@@ -5932,7 +5953,7 @@ def api_ig_media():
 
 @app.route('/api/instagram/insights', methods=['GET'])
 def api_ig_insights():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = instagram_engine.get_insights(user["user_id"], account_id=request.args.get('account_id'), period=request.args.get('period', 'day'))
@@ -5941,7 +5962,7 @@ def api_ig_insights():
 
 @app.route('/api/reddit/search', methods=['GET'])
 def api_reddit_search():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = reddit_engine.search(
@@ -5957,7 +5978,7 @@ def api_reddit_search():
 
 @app.route('/api/reddit/subreddit/<subreddit>', methods=['GET'])
 def api_reddit_subreddit(subreddit):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = reddit_engine.get_subreddit_info(user["user_id"], subreddit, account_id=request.args.get('account_id'))
@@ -5966,7 +5987,7 @@ def api_reddit_subreddit(subreddit):
 
 @app.route('/api/reddit/submit', methods=['POST'])
 def api_reddit_submit():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -5986,7 +6007,7 @@ def api_reddit_submit():
 
 @app.route('/api/publishing/drafts', methods=['GET', 'POST'])
 def api_publishing_drafts():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     if request.method == 'GET':
@@ -6011,7 +6032,7 @@ def api_publishing_drafts():
 
 @app.route('/api/publishing/publish', methods=['POST'])
 def api_publishing_publish():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -6035,7 +6056,7 @@ def api_video_capabilities():
 
 @app.route('/api/video/probe', methods=['POST'])
 def api_video_probe():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -6045,7 +6066,7 @@ def api_video_probe():
 
 @app.route('/api/video/ai_suggest', methods=['POST'])
 def api_video_ai_suggest():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -6059,7 +6080,7 @@ def api_video_ai_suggest():
 
 @app.route('/api/video/subtitles', methods=['POST'])
 def api_video_subtitles():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -6069,7 +6090,7 @@ def api_video_subtitles():
 
 @app.route('/api/video/export', methods=['POST'])
 def api_video_export():
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     data = request.get_json(force=True, silent=True) or {}
@@ -6079,7 +6100,7 @@ def api_video_export():
 
 @app.route('/api/video/jobs/<job_id>', methods=['GET'])
 def api_video_job_status(job_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = video_studio.get_job_status(user["user_id"], job_id)
@@ -6088,7 +6109,7 @@ def api_video_job_status(job_id):
 
 @app.route('/api/video/jobs/<job_id>/cancel', methods=['POST'])
 def api_video_job_cancel(job_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     res = video_studio.cancel_job(user["user_id"], job_id)
@@ -6097,7 +6118,7 @@ def api_video_job_cancel(job_id):
 
 @app.route('/api/video/download/<job_id>', methods=['GET'])
 def api_video_download(job_id):
-    user = get_current_user(allow_os_fallback=True)
+    user = get_current_user(allow_os_fallback=False)
     if not user:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
     st = video_studio.get_job_status(user["user_id"], job_id)
@@ -7167,7 +7188,15 @@ def _dispatch_phase4_channel(uid: int, channel: str, payload: dict) -> dict:
 
 @app.route('/adeet-bar')
 def adeet_bar_view():
-    return render_template('adeet_bar.html')
+    resp = make_response(render_template('adeet_bar.html'))
+    user = get_current_user()
+    if user and _is_local_desktop_request():
+        token = request.cookies.get('adeet_auth_token')
+        if not token:
+            token, _ = auth_engine.get_os_session()
+        if token:
+            _apply_session_cookie(resp, token, remember=bool(user.get('remember_me', False)))
+    return resp
 
 
 @app.route('/src/agent/<path:filename>')

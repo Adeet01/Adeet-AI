@@ -57,6 +57,13 @@ class RegistryManager:
 
     def _load(self) -> Dict[str, Any]:
         with self._lock:
+            if not os.path.exists(self.registry_path):
+                try:
+                    import pathlib
+                    from core.universal_control.seed_catalog import materialize_registry
+                    materialize_registry(pathlib.Path(self.registry_path).resolve().parent.parent)
+                except Exception:
+                    pass
             base_mtime = os.path.getmtime(self.registry_path) if os.path.exists(self.registry_path) else 0.0
             cust_mtime = os.path.getmtime(self.custom_path) if os.path.exists(self.custom_path) else 0.0
             comb_mtime = base_mtime + cust_mtime
@@ -72,7 +79,10 @@ class RegistryManager:
             by_id: Dict[str, Dict[str, Any]] = {}
             for item in (base.get("integrations") or []):
                 if isinstance(item, dict) and item.get("app_id"):
-                    by_id[str(item["app_id"]).strip().lower()] = dict(item)
+                    entry = dict(item)
+                    if str(entry["app_id"]).strip().lower() == "vscode" and isinstance(entry.get("aliases"), list):
+                        entry["aliases"] = [a for a in entry["aliases"] if str(a).strip().lower() != "code"]
+                    by_id[str(entry["app_id"]).strip().lower()] = entry
             for item in (custom.get("integrations") or []):
                 if isinstance(item, dict) and item.get("app_id"):
                     by_id[str(item["app_id"]).strip().lower()] = dict(item)

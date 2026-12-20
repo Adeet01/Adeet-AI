@@ -276,7 +276,8 @@ class TestPhase3AuthOAuthIsolation(unittest.TestCase):
         self.assertTrue(r_poll.get_json().get("cancelled"))
 
         # 6. Android Manifest, Java Loopback & WebView HTML fixes present
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        _win_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        root = _win_root if os.path.isdir(os.path.join(_win_root, "android")) else os.path.dirname(_win_root)
         with open(os.path.join(root, "android", "app", "src", "main", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
             manifest = f.read()
         self.assertIn('android:host="oauth2redirect"', manifest)

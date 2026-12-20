@@ -2324,7 +2324,7 @@ public class WebAppInterface {
     @JavascriptInterface public void saveWhatsAppBusinessCredentials(String phoneNumberId, String accessToken) {
         prefs.edit().putString("wa_biz_phone_id", phoneNumberId != null ? phoneNumberId.trim() : "").apply();
         if (accessToken != null && !accessToken.trim().isEmpty()) {
-            prefs.edit().putString("wa_biz_token_enc", encryptSecret(accessToken.trim())).apply();
+            getVault().putEncryptedSecret("wa_biz_token_enc", accessToken.trim());
         }
     }
 
@@ -2572,6 +2572,7 @@ public class WebAppInterface {
     }
     @JavascriptInterface public void setCloudApiModel(String p, String m) { if (p != null && m != null) prefs.edit().putString("cloud_model_" + p.trim().toLowerCase(), m.trim()).apply(); }
     private static final String KEYSTORE_ALIAS = "adeet_ai_aes_secrets_v1";
+    private SecretVaultHelper secretVaultHelper;
 
     private SecretKey getOrCreateSecretKey() throws Exception {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
@@ -2589,86 +2590,55 @@ public class WebAppInterface {
         return ((KeyStore.SecretKeyEntry) ks.getEntry(KEYSTORE_ALIAS, null)).getSecretKey();
     }
 
-    private String encryptSecret(String plain) {
-        if (plain == null || plain.isEmpty()) return "";
-        try {
-            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey());
-            byte[] iv = c.getIV();
-            byte[] enc = c.doFinal(plain.getBytes(StandardCharsets.UTF_8));
-            return "enc:v1:" + Base64.encodeToString(iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(enc, Base64.NO_WRAP);
-        } catch (Exception e) {
-            return plain;
+    private synchronized SecretVaultHelper getVault() {
+        if (secretVaultHelper == null) {
+            secretVaultHelper = new SecretVaultHelper(
+                new SecretVaultHelper.KeyValueStorage() {
+                    @Override public String getString(String key, String defValue) { return prefs.getString(key, defValue); }
+                    @Override public void putString(String key, String value) { prefs.edit().putString(key, value).apply(); }
+                    @Override public void remove(String key) { prefs.edit().remove(key).apply(); }
+                },
+                new SecretVaultHelper.SecretCipher() {
+                    @Override public SecretVaultHelper.CipherPayload encrypt(byte[] plaintext) throws Exception {
+                        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+                        c.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey());
+                        return new SecretVaultHelper.CipherPayload(c.getIV(), c.doFinal(plaintext));
+                    }
+                    @Override public byte[] decrypt(byte[] iv, byte[] ciphertext) throws Exception {
+                        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+                        c.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(), new GCMParameterSpec(128, iv));
+                        return c.doFinal(ciphertext);
+                    }
+                },
+                new SecretVaultHelper.Base64Codec() {
+                    @Override public String encode(byte[] data) { return Base64.encodeToString(data, Base64.NO_WRAP); }
+                    @Override public byte[] decode(String encoded) { return Base64.decode(encoded, Base64.NO_WRAP); }
+                }
+            );
         }
+        return secretVaultHelper;
+    }
+
+    private String encryptSecret(String plain) {
+        return getVault().encryptSecretOrThrow(plain);
     }
 
     private String decryptSecret(String stored, String migratePrefKey) {
-        if (stored == null || stored.isEmpty()) return "";
-        if (!stored.startsWith("enc:v1:")) {
-            if (migratePrefKey != null) {
-                prefs.edit().putString(migratePrefKey, encryptSecret(stored)).apply();
-            }
-            return stored;
-        }
-        try {
-            String[] parts = stored.split(":", 4);
-            if (parts.length < 4) return "";
-            byte[] iv = Base64.decode(parts[2], Base64.NO_WRAP);
-            byte[] data = Base64.decode(parts[3], Base64.NO_WRAP);
-            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(), new GCMParameterSpec(128, iv));
-            return new String(c.doFinal(data), StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return "";
-        }
+        return getVault().decryptSecret(stored, migratePrefKey);
     }
 
-    private String hashOwnerScope(String ownerKey) {
-        String clean = ownerKey != null ? ownerKey.trim().toLowerCase() : "anon";
-        if (clean.isEmpty()) clean = "anon";
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(clean.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < 8 && i < d.length; i++) {
-                sb.append(String.format("%02x", d[i]));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return Integer.toHexString(clean.hashCode());
-        }
+    @JavascriptInterface public String getLastSecretStorageError() {
+        return getVault().getLastError();
     }
-
-    @JavascriptInterface public String getCloudApiKey(String p) {
-        if (p == null) return "";
-        String prefKey = "cloud_api_key_" + p;
-        return decryptSecret(prefs.getString(prefKey, ""), prefKey);
-    }
-    @JavascriptInterface public void setCloudApiKey(String p, String k) {
-        if (p == null) return;
-        String clean = k != null ? k.trim() : "";
-        String prefKey = "cloud_api_key_" + p;
-        if (clean.isEmpty()) prefs.edit().remove(prefKey).apply();
-        else prefs.edit().putString(prefKey, encryptSecret(clean)).apply();
-    }
-    @JavascriptInterface public void clearCloudApiKey(String p) { if (p != null) prefs.edit().remove("cloud_api_key_" + p).apply(); }
 
     @JavascriptInterface public String getUserCloudApiKey(String ownerKey, String p) {
-        if (p == null) return "";
-        String prefKey = "cloud_api_key_u_" + hashOwnerScope(ownerKey) + "_" + p.trim().toLowerCase();
-        return decryptSecret(prefs.getString(prefKey, ""), prefKey);
+        return getVault().getUserScopedApiKey(ownerKey, p);
     }
-    @JavascriptInterface public void setUserCloudApiKey(String ownerKey, String p, String k) {
-        if (p == null) return;
-        String clean = k != null ? k.trim() : "";
-        String prefKey = "cloud_api_key_u_" + hashOwnerScope(ownerKey) + "_" + p.trim().toLowerCase();
-        if (clean.isEmpty()) prefs.edit().remove(prefKey).apply();
-        else prefs.edit().putString(prefKey, encryptSecret(clean)).apply();
+    @JavascriptInterface public boolean setUserCloudApiKey(String ownerKey, String p, String k) {
+        return getVault().setUserScopedApiKey(ownerKey, p, k);
     }
     @JavascriptInterface public void clearUserCloudApiKey(String ownerKey, String p) {
-        if (p != null) {
-            String prefKey = "cloud_api_key_u_" + hashOwnerScope(ownerKey) + "_" + p.trim().toLowerCase();
-            prefs.edit().remove(prefKey).apply();
-        }
+        getVault().clearUserScopedApiKey(ownerKey, p);
     }
 
     @JavascriptInterface public String getGoogleOAuthClientId() { return prefs.getString("google_oauth_client_id", ""); }
@@ -2961,7 +2931,10 @@ public class WebAppInterface {
             byte[] stRnd = new byte[16];
             new SecureRandom().nextBytes(stRnd);
             String state = Base64.encodeToString(stRnd, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
-            prefs.edit().putString("oauth_pkce_verifier", encryptSecret(verifier)).putString("oauth_pkce_state", state).apply();
+            if (!getVault().putEncryptedSecret("oauth_pkce_verifier", verifier)) {
+                return "{\"status\":\"FAILED\",\"message\":" + JSONObject.quote(getVault().getLastError()) + "}";
+            }
+            prefs.edit().putString("oauth_pkce_state", state).apply();
 
             String redirectUri = "com.adeet.ai:/oauth2redirect";
             String authUrl = "https://accounts.google.com/o/oauth2/v2/auth?"
@@ -3022,14 +2995,16 @@ public class WebAppInterface {
     // 5. Session & Account Persistence
     // ----------------------------------------------------------
 
-    @JavascriptInterface public void saveSessionToken(String token) {
-        if (token != null) prefs.edit().putString("auth_token", encryptSecret(token.trim())).apply();
+    @JavascriptInterface public boolean saveSessionToken(String token) {
+        if (token == null) return false;
+        return getVault().putEncryptedSecret("auth_token", token.trim());
     }
     @JavascriptInterface public String getSessionToken() { return decryptSecret(prefs.getString("auth_token", ""), "auth_token"); }
     @JavascriptInterface public void saveUserProfile(String json) { if (json != null) prefs.edit().putString("user_profile_json", json).apply(); }
     @JavascriptInterface public String getUserProfile() { return prefs.getString("user_profile_json", ""); }
-    @JavascriptInterface public void saveAuthBundle(String json) {
-        if (json != null) prefs.edit().putString("auth_bundle_json", encryptSecret(json)).apply();
+    @JavascriptInterface public boolean saveAuthBundle(String json) {
+        if (json == null) return false;
+        return getVault().putEncryptedSecret("auth_bundle_json", json);
     }
     @JavascriptInterface public String getAuthBundle() { return decryptSecret(prefs.getString("auth_bundle_json", ""), "auth_bundle_json"); }
     @JavascriptInterface public void clearAuthBundle() { prefs.edit().remove("auth_bundle_json").apply(); }

@@ -1,6 +1,20 @@
 import Foundation
 import AdeetFoundation
 
+public struct ProviderConnectionTestResult: Sendable, Equatable {
+    public let provider: AIProviderKind
+    public let ok: Bool
+    public let model: String
+    public let statusMessage: String
+
+    public init(provider: AIProviderKind, ok: Bool, model: String, statusMessage: String) {
+        self.provider = provider
+        self.ok = ok
+        self.model = model
+        self.statusMessage = statusMessage
+    }
+}
+
 public actor ProviderOrchestrator {
     private let vault: KeyVaultStore
     private let transport: HTTPTransport
@@ -104,6 +118,83 @@ public actor ProviderOrchestrator {
                     continuation.finish(throwing: error)
                 }
             }
+        }
+    }
+
+    public func testConnection(
+        for kind: AIProviderKind,
+        userId: String,
+        config: ProviderRuntimeConfig = ProviderRuntimeConfig()
+    ) async -> ProviderConnectionTestResult {
+        let model = config.model(for: kind)
+        let key: String?
+        do {
+            key = try await vault.getKey(for: kind, userId: userId)
+        } catch {
+            return ProviderConnectionTestResult(
+                provider: kind,
+                ok: false,
+                model: model,
+                statusMessage: error.localizedDescription
+            )
+        }
+
+        guard let rawKey = key?.trimmingCharacters(in: .whitespacesAndNewlines), !rawKey.isEmpty else {
+            return ProviderConnectionTestResult(
+                provider: kind,
+                ok: false,
+                model: model,
+                statusMessage: "No \(kind.displayName) API key saved for this account."
+            )
+        }
+
+        guard let client = clients[kind] else {
+            return ProviderConnectionTestResult(
+                provider: kind,
+                ok: false,
+                model: model,
+                statusMessage: "\(kind.displayName) client is unavailable."
+            )
+        }
+
+        let probe = AICompletionRequest(
+            userId: userId,
+            prompt: "Reply with OK.",
+            systemInstruction: "Respond concisely with OK.",
+            history: [],
+            config: config
+        )
+
+        do {
+            let reply = try await client.generate(
+                request: probe,
+                apiKey: rawKey,
+                model: model,
+                transport: transport
+            )
+            let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                return ProviderConnectionTestResult(
+                    provider: kind,
+                    ok: false,
+                    model: model,
+                    statusMessage: "\(kind.displayName) returned an empty response."
+                )
+            }
+            return ProviderConnectionTestResult(
+                provider: kind,
+                ok: true,
+                model: model,
+                statusMessage: "Connected (\(model))"
+            )
+        } catch {
+            let safeMsg = error.localizedDescription.replacingOccurrences(of: rawKey, with: "[REDACTED]")
+            return ProviderConnectionTestResult(
+                provider: kind,
+                ok: false,
+                model: model,
+                statusMessage: safeMsg
+            )
         }
     }
 }

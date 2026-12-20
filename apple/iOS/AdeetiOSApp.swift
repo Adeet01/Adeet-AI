@@ -157,6 +157,23 @@ struct iOSChatView: View {
 
                 Divider()
 
+                if session.isListening {
+                    HStack(spacing: 8) {
+                        Image(systemName: "waveform")
+                            .foregroundStyle(.red)
+                        Text(session.liveTranscript.isEmpty ? "Listening via microphone…" : session.liveTranscript)
+                            .font(.caption)
+                            .lineLimit(2)
+                        Spacer()
+                        Button("Stop") {
+                            session.stopVoiceListening()
+                        }
+                        .font(.caption)
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+                }
+
                 HStack(spacing: 8) {
                     TextField("Message Adeet…", text: $prompt, axis: .vertical)
                         .lineLimit(1...4)
@@ -164,6 +181,16 @@ struct iOSChatView: View {
                         .focused($inputFocused)
                         .accessibilityLabel("Message Adeet")
                         .accessibilityIdentifier("ios-chat-input")
+
+                    Button {
+                        Task { await session.toggleVoiceListening() }
+                    } label: {
+                        Image(systemName: session.isListening ? "mic.circle.fill" : "mic.circle")
+                            .font(.title2)
+                            .foregroundStyle(session.isListening ? .red : .accentColor)
+                    }
+                    .accessibilityLabel(session.isListening ? "Stop voice input" : "Start voice input")
+                    .accessibilityIdentifier("ios-mic-btn")
 
                     Button {
                         let text = prompt
@@ -192,6 +219,7 @@ struct iOSSettingsView: View {
     @State private var openaiKey = ""
     @State private var accountInput = ""
     @State private var notice = ""
+    @State private var confirmDeleteLocalData = false
 
     var body: some View {
         NavigationStack {
@@ -220,6 +248,30 @@ struct iOSSettingsView: View {
                             notice = "Signed out of active account."
                         }
                         .accessibilityIdentifier("ios-signout-btn")
+
+                        Button("Delete All Local Account Data…", role: .destructive) {
+                            confirmDeleteLocalData = true
+                        }
+                        .accessibilityIdentifier("ios-delete-account-btn")
+                        .confirmationDialog(
+                            "Permanently delete local data for \(session.account.displayName)?",
+                            isPresented: $confirmDeleteLocalData,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Delete Permanently", role: .destructive) {
+                                Task {
+                                    notice = ""
+                                    let rep = await session.deleteAccountData(confirmed: true)
+                                    if rep.fullyDeleted {
+                                        notice = "Deleted local memories, conversations, preferences, and Keychain keys."
+                                    }
+                                }
+                            }
+                            .accessibilityIdentifier("ios-confirm-delete-account-btn")
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("This permanently deletes this account's local memories, conversations, preferences, and iPhone Keychain API keys. Other accounts remain untouched.")
+                        }
                     }
                 }
 
@@ -268,6 +320,11 @@ struct iOSSettingsView: View {
                             }
                         }
                         .accessibilityIdentifier("ios-save-gemini-btn")
+                        Button(session.testingProviders.contains(.gemini) ? "Testing…" : "Test") {
+                            Task { _ = await session.testProviderConnection(.gemini) }
+                        }
+                        .disabled(session.testingProviders.contains(.gemini))
+                        .accessibilityIdentifier("ios-test-gemini-btn")
                         Spacer()
                         Button("Remove", role: .destructive) {
                             Task {
@@ -283,6 +340,12 @@ struct iOSSettingsView: View {
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("ios-gemini-status")
                     }
+                    if let res = session.providerTestResults[.gemini] {
+                        Text(res.statusMessage)
+                            .font(.caption2)
+                            .foregroundStyle(res.ok ? .green : .red)
+                            .accessibilityIdentifier("ios-test-gemini-status")
+                    }
 
                     SecureField("Groq Key (gsk_...)", text: $groqKey)
                         .accessibilityIdentifier("ios-groq-key-field")
@@ -297,6 +360,11 @@ struct iOSSettingsView: View {
                             }
                         }
                         .accessibilityIdentifier("ios-save-groq-btn")
+                        Button(session.testingProviders.contains(.groq) ? "Testing…" : "Test") {
+                            Task { _ = await session.testProviderConnection(.groq) }
+                        }
+                        .disabled(session.testingProviders.contains(.groq))
+                        .accessibilityIdentifier("ios-test-groq-btn")
                         Spacer()
                         Button("Remove", role: .destructive) {
                             Task {
@@ -307,6 +375,12 @@ struct iOSSettingsView: View {
                     }
                     if let masked = session.keySummary?.maskedKeys[.groq], !masked.isEmpty {
                         Text("Configured: \(masked)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let res = session.providerTestResults[.groq] {
+                        Text(res.statusMessage)
+                            .font(.caption2)
+                            .foregroundStyle(res.ok ? .green : .red)
+                            .accessibilityIdentifier("ios-test-groq-status")
                     }
 
                     SecureField("OpenAI Key (sk-...)", text: $openaiKey)
@@ -322,6 +396,11 @@ struct iOSSettingsView: View {
                             }
                         }
                         .accessibilityIdentifier("ios-save-openai-btn")
+                        Button(session.testingProviders.contains(.openai) ? "Testing…" : "Test") {
+                            Task { _ = await session.testProviderConnection(.openai) }
+                        }
+                        .disabled(session.testingProviders.contains(.openai))
+                        .accessibilityIdentifier("ios-test-openai-btn")
                         Spacer()
                         Button("Remove", role: .destructive) {
                             Task {
@@ -332,6 +411,12 @@ struct iOSSettingsView: View {
                     }
                     if let masked = session.keySummary?.maskedKeys[.openai], !masked.isEmpty {
                         Text("Configured: \(masked)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let res = session.providerTestResults[.openai] {
+                        Text(res.statusMessage)
+                            .font(.caption2)
+                            .foregroundStyle(res.ok ? .green : .red)
+                            .accessibilityIdentifier("ios-test-openai-status")
                     }
                 }
 

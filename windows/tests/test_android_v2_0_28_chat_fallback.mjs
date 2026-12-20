@@ -21,8 +21,10 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CAND1 = path.resolve(__dirname, "..");
+const REPO_ROOT = fs.existsSync(path.join(CAND1, "android")) ? CAND1 : path.resolve(CAND1, "..");
 const INDEX_HTML = fs.readFileSync(
-  path.resolve(__dirname, "..", "android", "app", "src", "main", "assets", "www", "index.html"),
+  path.join(REPO_ROOT, "android", "app", "src", "main", "assets", "www", "index.html"),
   "utf8"
 );
 

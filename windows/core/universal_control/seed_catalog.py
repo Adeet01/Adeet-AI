@@ -247,7 +247,7 @@ SEED_APPS: List[tuple] = [
         "list_projects": {"risk": "low", "idempotent": True, "desc": "List GitLab projects when token configured."},
         "open_app": {"risk": "low", "idempotent": True, "desc": "Open GitLab."},
     }),
-    ("vscode", "Visual Studio Code", "development", ["vs code", "vscode", "code editor", "code"], ["windows"], "none", "tier_3_desktop", [], [], "low", "https://code.visualstudio.com/docs/editor/command-line", "code", "1.1.0", {
+    ("vscode", "Visual Studio Code", "development", ["vs code", "vscode", "visual studio code", "code editor"], ["windows"], "none", "tier_3_desktop", [], [], "low", "https://code.visualstudio.com/docs/editor/command-line", "code", "1.1.0", {
         "open_project": {"risk": "low", "idempotent": True, "desc": "Open workspace or folder in VS Code and inspect project structure."},
         "open_app": {"risk": "low", "idempotent": True, "desc": "Launch Visual Studio Code."},
     }),

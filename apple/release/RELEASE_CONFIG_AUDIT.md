@@ -12,6 +12,15 @@
 | Entitlements (App Store) | `AdeetMac.entitlements` (Sandboxed) | `AdeetiOS.entitlements` (`keychain-access-groups`) | Wired in `apple-ios-testflight-release.yml` |
 | Export Templates | `ExportOptions-macOS-DeveloperID.plist`, `ExportOptions-macOS-AppStore.plist` | `ExportOptions-iOS-AppStore.plist` | Parameterized via `${APPLE_TEAM_ID}` / profile env vars (zero invented IDs) |
 
+## macOS App Sandbox vs. Developer ID Desktop Control Matrix
+
+| Desktop Control Capability | Mac App Store (`AdeetMac.entitlements`, Sandboxed) | Developer ID (`AdeetMacDeveloperID.entitlements`, Unsandboxed) |
+| :--- | :--- | :--- |
+| Inspect `/Applications/*.app` & arbitrary external apps | **Unavailable** (blocked by App Sandbox container) | **Supported** (with explicit user approval + `MacDesktopController`) |
+| Launch external Mac applications via `NSWorkspace` | **Blocked** unless user explicitly opens via file picker | **Supported** once user toggles Desktop Control & approves |
+| Cross-app Apple Events (`com.apple.security.automation.apple-events`) | **Unavailable** (no temporary-exception entitlements shipped) | **Supported** (requires macOS Automation consent prompt) |
+| Microphone, Speech Recognition, Keychain, Local Memory | **Supported** | **Supported** |
+
 ## Remaining Missing / External Requirements Before Signed Release
 1. Active Apple Developer Program membership (`$99 USD/year`).
 2. Registered App IDs & Provisioning Profiles in Apple Developer Portal (`com.adeet.ai.macos`, `com.adeet.ai.ios`).

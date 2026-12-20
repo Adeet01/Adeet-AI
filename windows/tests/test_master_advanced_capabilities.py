@@ -272,10 +272,11 @@ class TestMasterAdvancedCapabilities(unittest.TestCase):
     def test_android_and_windows_ui_settings_and_auth_fixes(self):
         import re
 
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        _win_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        root = _win_root if os.path.isdir(os.path.join(_win_root, "android")) else os.path.dirname(_win_root)
         with open(os.path.join(root, "android", "app", "src", "main", "assets", "www", "index.html"), "r", encoding="utf-8") as f:
             android_html = f.read()
-        with open(os.path.join(root, "ui", "templates", "index.html"), "r", encoding="utf-8") as f:
+        with open(os.path.join(_win_root, "ui", "templates", "index.html"), "r", encoding="utf-8") as f:
             win_html = f.read()
         with open(os.path.join(root, "android", "app", "src", "main", "java", "com", "adeet", "ai", "WebAppInterface.java"), "r", encoding="utf-8") as f:
             java_src = f.read()
@@ -296,7 +297,7 @@ class TestMasterAdvancedCapabilities(unittest.TestCase):
         self.assertIsNotNone(m_side)
         for label in ("Social Studio", "Smart Home", "Automation", "Accounts", "Devices", "Approvals"):
             self.assertNotIn(label, m_side.group(0))
-        with open(os.path.join(root, "ui", "static", "js", "adeet_suite.js"), "r", encoding="utf-8") as f:
+        with open(os.path.join(_win_root, "ui", "static", "js", "adeet_suite.js"), "r", encoding="utf-8") as f:
             win_suite_js = f.read()
         self.assertIn("btnOpenAdeetSuite", win_suite_js)
 

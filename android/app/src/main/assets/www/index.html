@@ -1826,29 +1826,35 @@ html,body,.app{background:var(--bg);max-width:100vw;overflow-x:hidden}
       return true;
     },
     getKey: (p) => {
-      const owner = (typeof currentOwnerKey === 'function' ? currentOwnerKey() : '') || 'anon';
+      const owner = (typeof currentOwnerKey === 'function' ? currentOwnerKey() : '') || '';
       if (Native.has() && window.AdeetNative.getUserCloudApiKey) {
-        const uk = (window.AdeetNative.getUserCloudApiKey(owner, p) || '').trim();
-        if (uk) return uk;
-      } else if (Native.has() && window.AdeetNative.getCloudApiKey) {
-        const k = (window.AdeetNative.getCloudApiKey(p) || '').trim();
-        if (k) return k;
+        try { if (owner) localStorage.removeItem('adeet_m_key_' + owner + '_' + p); } catch (_) {}
+        if (!owner || owner === 'anon') return '';
+        return (window.AdeetNative.getUserCloudApiKey(owner, p) || '').trim();
       }
+      if (!owner || owner === 'anon') return '';
       return (localStorage.getItem('adeet_m_key_' + owner + '_' + p) || '').trim();
     },
     setKey: (p, k) => {
-      const owner = (typeof currentOwnerKey === 'function' ? currentOwnerKey() : '') || 'anon';
+      const owner = (typeof currentOwnerKey === 'function' ? currentOwnerKey() : '') || '';
       const clean = (k || '').trim();
-      if (Native.has() && window.AdeetNative.setUserCloudApiKey) window.AdeetNative.setUserCloudApiKey(owner, p, clean);
-      else if (Native.has() && window.AdeetNative.setCloudApiKey) window.AdeetNative.setCloudApiKey(p, clean);
+      if (Native.has() && window.AdeetNative.setUserCloudApiKey) {
+        try { if (owner) localStorage.removeItem('adeet_m_key_' + owner + '_' + p); } catch (_) {}
+        if (!owner || owner === 'anon') return false;
+        const ok = window.AdeetNative.setUserCloudApiKey(owner, p, clean);
+        return ok !== false;
+      }
+      if (!owner || owner === 'anon') return false;
       if (clean) localStorage.setItem('adeet_m_key_' + owner + '_' + p, clean);
       else localStorage.removeItem('adeet_m_key_' + owner + '_' + p);
+      return true;
     },
     clearKey: (p) => {
-      const owner = (typeof currentOwnerKey === 'function' ? currentOwnerKey() : '') || 'anon';
-      if (Native.has() && window.AdeetNative.clearUserCloudApiKey) window.AdeetNative.clearUserCloudApiKey(owner, p);
-      else if (Native.has() && window.AdeetNative.clearCloudApiKey) window.AdeetNative.clearCloudApiKey(p);
-      localStorage.removeItem('adeet_m_key_' + owner + '_' + p);
+      const owner = (typeof currentOwnerKey === 'function' ? currentOwnerKey() : '') || '';
+      if (Native.has() && window.AdeetNative.clearUserCloudApiKey) {
+        window.AdeetNative.clearUserCloudApiKey(owner, p);
+      }
+      if (owner) localStorage.removeItem('adeet_m_key_' + owner + '_' + p);
     },
     getProvider: () => (Native.has() && window.AdeetNative.getActiveAiProvider) ? window.AdeetNative.getActiveAiProvider() : (localStorage.getItem('adeet_m_provider') || 'auto'),
     setProvider: (p) => {
@@ -7230,7 +7236,18 @@ html,body,.app{background:var(--bg);max-width:100vw;overflow-x:hidden}
   window.testProviderKeyLive = testProviderKeyLiveGlobal;
 
   async function saveKeyWithVault(srvUrl, pid, rawKey, extraOpts = {}) {
-    Native.setKey(pid, rawKey);
+    const localSaved = Native.setKey(pid, rawKey);
+    if (localSaved === false) {
+      const safeErr = (Native.has() && window.AdeetNative.getLastSecretStorageError)
+        ? (window.AdeetNative.getLastSecretStorageError() || '')
+        : 'Secure KeyStore encryption unavailable. Key not saved.';
+      return {
+        ok: false,
+        localOnly: false,
+        remoteSynced: false,
+        message: safeErr || 'Failed to encrypt API key in secure device KeyStore.'
+      };
+    }
     const maskedLocal = rawKey.length <= 8 ? '****' : (rawKey.slice(0, 4) + '...' + rawKey.slice(-4));
     const srv = String(srvUrl || '').trim().replace(/\/+$/, '');
     let tk = typeof window.__adeetGetFreshIdToken === 'function' ? await window.__adeetGetFreshIdToken() : Native.getToken();

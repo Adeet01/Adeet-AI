@@ -21,8 +21,9 @@ import uuid
 import hashlib
 import unittest
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-WEBSITE_DIR = os.path.join(PROJECT_ROOT, "website")
+_CUR_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+PROJECT_ROOT = _CUR_ROOT if os.path.isdir(os.path.join(_CUR_ROOT, "website")) else os.path.abspath(os.path.join(_CUR_ROOT, ".."))
+WEBSITE_DIR = os.path.join(PROJECT_ROOT, "website") if os.path.isdir(os.path.join(PROJECT_ROOT, "website")) else PROJECT_ROOT
 SERVER_DIR = os.path.join(WEBSITE_DIR, "server")
 
 if PROJECT_ROOT not in sys.path:

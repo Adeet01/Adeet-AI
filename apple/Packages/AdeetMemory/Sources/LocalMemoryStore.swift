@@ -1,6 +1,35 @@
 import Foundation
 import AdeetFoundation
 
+public struct LocalDataDeletionReport: Sendable, Equatable {
+    public let userId: String
+    public let deletedMemoriesFile: Bool
+    public let deletedConversationsFile: Bool
+    public let deletedPreferencesFile: Bool
+    public let deletedUserDirectory: Bool
+    public let errors: [String]
+
+    public var succeeded: Bool {
+        errors.isEmpty
+    }
+
+    public init(
+        userId: String,
+        deletedMemoriesFile: Bool,
+        deletedConversationsFile: Bool,
+        deletedPreferencesFile: Bool,
+        deletedUserDirectory: Bool,
+        errors: [String]
+    ) {
+        self.userId = userId
+        self.deletedMemoriesFile = deletedMemoriesFile
+        self.deletedConversationsFile = deletedConversationsFile
+        self.deletedPreferencesFile = deletedPreferencesFile
+        self.deletedUserDirectory = deletedUserDirectory
+        self.errors = errors
+    }
+}
+
 public actor LocalMemoryStore {
     private let baseDirectory: URL
     private let encoder: JSONEncoder
@@ -103,5 +132,60 @@ public actor LocalMemoryStore {
         }
         let data = try Data(contentsOf: url)
         return try decoder.decode(UserRuntimePreferences.self, from: data)
+    }
+
+    /// Permanently deletes all local memories, conversations, and preferences for `userId` only.
+    public func deleteAllUserData(userId: String) async throws -> LocalDataDeletionReport {
+        let safe = try sanitizeUserId(userId)
+        let dir = baseDirectory
+            .appendingPathComponent("users", isDirectory: true)
+            .appendingPathComponent(safe, isDirectory: true)
+
+        guard FileManager.default.fileExists(atPath: dir.path) else {
+            return LocalDataDeletionReport(
+                userId: userId,
+                deletedMemoriesFile: false,
+                deletedConversationsFile: false,
+                deletedPreferencesFile: false,
+                deletedUserDirectory: false,
+                errors: []
+            )
+        }
+
+        var errors: [String] = []
+        func removeFile(_ name: String) -> Bool {
+            let fileURL = dir.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: fileURL.path) else { return false }
+            do {
+                try FileManager.default.removeItem(at: fileURL)
+                return true
+            } catch {
+                errors.append("Failed to remove \(name): \(error.localizedDescription)")
+                return false
+            }
+        }
+
+        let delMem = removeFile("memories.json")
+        let delConv = removeFile("conversations.json")
+        let delPref = removeFile("preferences.json")
+
+        var delDir = false
+        if errors.isEmpty {
+            do {
+                try FileManager.default.removeItem(at: dir)
+                delDir = true
+            } catch {
+                errors.append("Failed to remove user directory: \(error.localizedDescription)")
+            }
+        }
+
+        return LocalDataDeletionReport(
+            userId: userId,
+            deletedMemoriesFile: delMem,
+            deletedConversationsFile: delConv,
+            deletedPreferencesFile: delPref,
+            deletedUserDirectory: delDir,
+            errors: errors
+        )
     }
 }

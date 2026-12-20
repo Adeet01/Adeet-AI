@@ -1703,7 +1703,7 @@ class AIEngine:
                     acc = ""
                     last_fr = ""
                     self._last_groq_model = model_name
-                    for raw_line in resp.iter_lines(decode_unicode=True):
+                    for raw_line in resp.iter_lines(chunk_size=1, decode_unicode=True):
                         if not raw_line:
                             continue
                         line = raw_line.strip()
@@ -1838,7 +1838,7 @@ class AIEngine:
                     acc = ""
                     last_fr = ""
                     self._last_gemini_model = m_target
-                    for raw_line in resp.iter_lines(decode_unicode=True):
+                    for raw_line in resp.iter_lines(chunk_size=1, decode_unicode=True):
                         if not raw_line:
                             continue
                         line = raw_line.strip()
@@ -2484,7 +2484,7 @@ class AIEngine:
             resp = requests.post(url, headers=headers, json=payload, timeout=(10, 60 if is_coding else 45), stream=True)
             if resp.status_code == 200:
                 self._last_openai_model = target_model
-                for raw_line in resp.iter_lines(decode_unicode=True):
+                for raw_line in resp.iter_lines(chunk_size=1, decode_unicode=True):
                     if not raw_line:
                         continue
                     line = raw_line.strip()
@@ -2660,7 +2660,7 @@ class AIEngine:
                 self.last_provider_code = "OLLAMA_ERROR"
                 self.last_provider_error = f"Ollama returned HTTP {resp.status_code}: {err_txt}"
                 return
-            for raw_line in resp.iter_lines(decode_unicode=True):
+            for raw_line in resp.iter_lines(chunk_size=1, decode_unicode=True):
                 if not raw_line:
                     continue
                 try:

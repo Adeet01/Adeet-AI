@@ -14,7 +14,8 @@ const os = require("os");
 const path = require("path");
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const SITE_ROOT = path.resolve(__dirname, "..", "website");
+const CAND_WEB = path.resolve(__dirname, "..", "website");
+const SITE_ROOT = fs.existsSync(path.join(CAND_WEB, "netlify")) ? CAND_WEB : path.resolve(__dirname, "..", "..");
 const tmpStore = fs.mkdtempSync(path.join(os.tmpdir(), "adeet_univ_netlify_"));
 process.env.ADEET_LOCAL_TEST_STORE_DIR = tmpStore;
 process.env.ADEET_OAUTH_VAULT_KEY = "test_vault_secret_key_for_univ_ctrl_32";

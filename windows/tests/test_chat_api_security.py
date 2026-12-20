@@ -12,7 +12,8 @@ import os
 import sys
 import secrets
 
-PROJECT_DIR = r"C:\Users\ADEET\.gemini\antigravity\scratch\jarvis-ai-assistant"
+from pathlib import Path
+PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
 sys.path.insert(0, PROJECT_DIR)
 
 from core.auth_engine import AuthEngine, CREATOR_EMAIL
@@ -43,19 +44,42 @@ def test_chat_api_security():
         ('/api/chats/conv_test123/messages', 'GET'),
         ('/api/chats/conv_test123/messages', 'POST'),
         ('/api/chats/conv_test123/archive', 'PATCH'),
-        ('/api/chats/last_active', 'GET')
+        ('/api/chats/last_active', 'GET'),
+        ('/api/chat', 'POST'),
+        ('/api/chat/stream', 'POST'),
+        ('/api/agent/v2/stream', 'POST'),
+        ('/api/auth/me', 'GET'),
+        ('/api/auth/sessions', 'GET'),
+        ('/api/integrations/platforms', 'GET'),
+        ('/api/owner/auth/status', 'GET'),
+        ('/api/agent/cursor-state', 'POST'),
+        ('/api/voice/handsfree/status', 'GET'),
     ]
     for ep, method in endpoints:
         if method == 'GET':
             r = client.get(ep)
         elif method == 'POST':
-            r = client.post(ep, json={'title': 'test'})
+            payload = {'message': 'hi', 'task': 'hi', 'title': 'test', 'state': 'thinking'}
+            r = client.post(ep, json=payload)
         elif method == 'PATCH':
             r = client.patch(ep, json={'title': 'test'})
         elif method == 'DELETE':
             r = client.delete(ep)
         assert r.status_code == 401, f"Endpoint {ep} {method} allowed unauthenticated access! Got {r.status_code}"
     print(f" [PASS] All {len(endpoints)} endpoints strictly require valid authentication (HTTP 401)")
+
+    # 1b. Explicit Session Bootstrap Flow Remains Functional Without Leaking Implicit Auth
+    boot_resp = client.get('/api/auth/session')
+    assert boot_resp.status_code == 200, f"Session bootstrap failed: {boot_resp.status_code}"
+    boot_data = boot_resp.get_json()
+    assert boot_data.get("authenticated") is True
+    assert boot_data.get("token") == token
+    cookie_client = main.app.test_client()
+    assert cookie_client.get('/api/auth/session').status_code == 200
+    assert cookie_client.get('/api/chats').status_code == 200, "Authenticated cookie from /api/auth/session must work"
+    assert cookie_client.get('/api/auth/me').status_code == 200
+    # Restore fresh unauthenticated test client after cookie jar test
+    client = main.app.test_client()
 
     # 2. SQL Injection Resistance on Search & Inputs
     print("\n--- Step 2: SQL Injection Defense (Parameterized Queries) ---")

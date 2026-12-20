@@ -96,12 +96,22 @@ struct MacContentView: View {
                         .toggleStyle(.switch)
                         .accessibilityLabel("Desktop Control opt-in")
                         .accessibilityIdentifier("mac-desktop-control-toggle")
+                        .disabled(!session.desktopCapabilities.supportsExternalAppLaunch)
                         .onChange(of: session.desktopControlEnabled) { _, _ in
                             Task { await session.savePreferences() }
                         }
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
+
+                if !session.desktopCapabilities.supportsExternalAppLaunch {
+                    Text(session.desktopCapabilities.distributionSummary)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal)
+                        .padding(.bottom, 6)
+                        .accessibilityIdentifier("mac-sandbox-notice")
+                }
 
                 Divider()
 
@@ -160,6 +170,23 @@ struct MacContentView: View {
 
                 Divider()
 
+                if session.isListening {
+                    HStack(spacing: 8) {
+                        Image(systemName: "waveform")
+                            .foregroundStyle(.red)
+                        Text(session.liveTranscript.isEmpty ? "Listening via microphone…" : session.liveTranscript)
+                            .font(.caption)
+                            .lineLimit(2)
+                        Spacer()
+                        Button("Stop") {
+                            session.stopVoiceListening()
+                        }
+                        .font(.caption)
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+                }
+
                 HStack(spacing: 10) {
                     TextField("Ask Adeet anything…", text: $draft, axis: .vertical)
                         .lineLimit(1...4)
@@ -171,6 +198,16 @@ struct MacContentView: View {
                             draft = ""
                             Task { await session.sendMessage(text) }
                         }
+
+                    Button {
+                        Task { await session.toggleVoiceListening() }
+                    } label: {
+                        Image(systemName: session.isListening ? "mic.fill" : "mic")
+                            .foregroundStyle(session.isListening ? .red : .primary)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(session.isListening ? "Stop voice input" : "Start voice input")
+                    .accessibilityIdentifier("mac-mic-btn")
 
                     Button("Send") {
                         let text = draft
@@ -227,6 +264,7 @@ struct MacSettingsView: View {
     @State private var openaiInput = ""
     @State private var accountInput = ""
     @State private var statusMessage = ""
+    @State private var confirmDeleteLocalData = false
 
     var body: some View {
         Form {
@@ -256,6 +294,33 @@ struct MacSettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("mac-switch-user-btn")
+                }
+                if session.account.isSignedIn {
+                    Button("Delete All Local Account Data…", role: .destructive) {
+                        confirmDeleteLocalData = true
+                    }
+                    .accessibilityIdentifier("mac-delete-account-btn")
+                    .confirmationDialog(
+                        "Permanently delete local data for \(session.account.displayName)?",
+                        isPresented: $confirmDeleteLocalData,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Delete Permanently", role: .destructive) {
+                            Task {
+                                statusMessage = ""
+                                let rep = await session.deleteAccountData(confirmed: true)
+                                if rep.fullyDeleted {
+                                    statusMessage = "Deleted local memory, conversations, preferences, and Keychain keys for \(rep.userId)."
+                                } else {
+                                    statusMessage = ""
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("mac-confirm-delete-account-btn")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This permanently deletes this account's local memories, conversations, preferences, and Apple Keychain API keys on this Mac. Other local accounts are untouched.")
+                    }
                 }
             }
 
@@ -299,6 +364,11 @@ struct MacSettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("mac-save-gemini-btn")
+                    Button(session.testingProviders.contains(.gemini) ? "Testing…" : "Test") {
+                        Task { _ = await session.testProviderConnection(.gemini) }
+                    }
+                    .disabled(session.testingProviders.contains(.gemini))
+                    .accessibilityIdentifier("mac-test-gemini-btn")
                     Button("Remove") {
                         Task {
                             await session.removeAPIKey(for: .gemini)
@@ -309,6 +379,12 @@ struct MacSettingsView: View {
                     Spacer()
                     Text(session.keySummary?.maskedKeys[.gemini]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                if let res = session.providerTestResults[.gemini] {
+                    Text(res.statusMessage)
+                        .font(.caption2)
+                        .foregroundStyle(res.ok ? .green : .red)
+                        .accessibilityIdentifier("mac-test-gemini-status")
                 }
 
                 SecureField("Groq Key (gsk_...)", text: $groqInput)
@@ -321,6 +397,11 @@ struct MacSettingsView: View {
                             if ok { groqInput = ""; statusMessage = "Groq key stored in Keychain." }
                         }
                     }
+                    Button(session.testingProviders.contains(.groq) ? "Testing…" : "Test") {
+                        Task { _ = await session.testProviderConnection(.groq) }
+                    }
+                    .disabled(session.testingProviders.contains(.groq))
+                    .accessibilityIdentifier("mac-test-groq-btn")
                     Button("Remove") {
                         Task {
                             await session.removeAPIKey(for: .groq)
@@ -330,6 +411,12 @@ struct MacSettingsView: View {
                     Spacer()
                     Text(session.keySummary?.maskedKeys[.groq]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                if let res = session.providerTestResults[.groq] {
+                    Text(res.statusMessage)
+                        .font(.caption2)
+                        .foregroundStyle(res.ok ? .green : .red)
+                        .accessibilityIdentifier("mac-test-groq-status")
                 }
 
                 SecureField("OpenAI Key (sk-...)", text: $openaiInput)
@@ -342,6 +429,11 @@ struct MacSettingsView: View {
                             if ok { openaiInput = ""; statusMessage = "OpenAI key stored in Keychain." }
                         }
                     }
+                    Button(session.testingProviders.contains(.openai) ? "Testing…" : "Test") {
+                        Task { _ = await session.testProviderConnection(.openai) }
+                    }
+                    .disabled(session.testingProviders.contains(.openai))
+                    .accessibilityIdentifier("mac-test-openai-btn")
                     Button("Remove") {
                         Task {
                             await session.removeAPIKey(for: .openai)
@@ -351,6 +443,12 @@ struct MacSettingsView: View {
                     Spacer()
                     Text(session.keySummary?.maskedKeys[.openai]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                if let res = session.providerTestResults[.openai] {
+                    Text(res.statusMessage)
+                        .font(.caption2)
+                        .foregroundStyle(res.ok ? .green : .red)
+                        .accessibilityIdentifier("mac-test-openai-status")
                 }
             }
 
