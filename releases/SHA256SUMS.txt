@@ -1,0 +1,4 @@
+6a658a23ca603f62c11ec3b6f4dd7f462286466550e3b7c7a40e81504b31fe03 *Adeet-AI-Setup-v2.1.2.exe
+65dbec0d3ec56522853fe1f06f932db6509cb0237eaedbbb94a8996aa6fb7370 *Adeet-AI-Portable-v2.1.2-win64.zip
+ff9dfcab9915ce743f97680ab813a5dc44ab2f66822644ea6898021661b4258b *Adeet-AI-Android-v2.0.31.apk
+c40c520571692ad8ed97fd19831f17252b474cf64c7b4dec8ea6ee46b64aeef9 *Adeet-AI-Android-v2.1.0-debug-preview.apk

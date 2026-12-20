@@ -18,13 +18,41 @@ data/*.sqlite*
 
 # Binary installer distributions (hosted on GitHub Releases, NOT in git history)
 data/releases/
+release_build/
+dist/
+dist_clean/
+build/
+build_clean/
+build_temp/
 *.exe
 *.msi
 *.dmg
 *.pkg
 *.apk
+*.ipa
+*.app/
+*.xcarchive/
+DerivedData/
 *.zip
 *.tar.gz
+
+# Keystores, OAuth vault keys, local credentials, and user profiles
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.cer
+.adeet_oauth_vault.key
+config.json
+user_ai_keys/
+paired_devices.json
+chat_sessions.json
+persistent_memory.json
+web_profile/
+web_cache/
+chroma_db/
+captures/
+*.idsig
 
 # Python bytecode and caches
 __pycache__/

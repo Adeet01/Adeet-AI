@@ -18,6 +18,7 @@ const {
   saveAutomations,
 } = require("../lib/advanced_store");
 const { controlDevice, controlRoom, discoverDevices } = require("../lib/smart_home_common");
+const { loadState: loadDotsState, saveState: saveDotsState, runQueuedTasksForUser } = require("../lib/dots_store");
 
 function parsePath(event) {
   const raw = String((event && (event.rawUrl || event.path)) || "");
@@ -177,6 +178,22 @@ exports.handler = async (event) => {
           r.enabled = true;
           r.updated_at = new Date().toISOString();
           await saveAutomations(store, user.uid, rules);
+        }
+      } else if (apr.action_type === "dot_task_step") {
+        const dstate = await loadDotsState(store, user.uid);
+        const dt = dstate.tasks.find((t) => t.id === apr.target_id);
+        if (dt) {
+          if (apr.status === "approved") {
+            dt._approved_step_index = dt.current_step_index;
+            dt.status = "queued";
+            dt.blocker = "";
+            await saveDotsState(store, user.uid, dstate);
+            await runQueuedTasksForUser(store, user.uid, 2);
+          } else {
+            dt.status = "cancelled";
+            dt.blocker = "Rejected in Approval Center.";
+            await saveDotsState(store, user.uid, dstate);
+          }
         }
       }
       return jsonResp(200, { status: "success", approval: apr });

@@ -8,6 +8,30 @@ const GITHUB_REPO_NAME = "Adeet-AI";
 const FETCH_TIMEOUT_MS = 5000;
 
 const ASSETS = {
+  "Adeet-AI-Setup-v2.1.2.exe": {
+    tag: "v2.1.2",
+    version: "2.1.2",
+    platform: "windows",
+    arch: "x64",
+    sha256: "6a658a23ca603f62c11ec3b6f4dd7f462286466550e3b7c7a40e81504b31fe03",
+    size: 285881631
+  },
+  "Adeet-AI-Portable-v2.1.2-win64.zip": {
+    tag: "v2.1.2",
+    version: "2.1.2",
+    platform: "windows",
+    arch: "x64",
+    sha256: "65dbec0d3ec56522853fe1f06f932db6509cb0237eaedbbb94a8996aa6fb7370",
+    size: 419988065
+  },
+  "Adeet-AI-Android-v2.0.31.apk": {
+    tag: "v2.0.31",
+    version: "2.0.31",
+    platform: "android",
+    arch: "universal",
+    sha256: "ff9dfcab9915ce743f97680ab813a5dc44ab2f66822644ea6898021661b4258b",
+    size: 3792608
+  },
   "Adeet-AI-Android-v2.0.2.apk": {
     tag: "v2.0.2-android",
     version: "2.0.2",

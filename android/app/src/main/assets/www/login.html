@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in – Adeet AI</title>
+<link rel="icon" href="/static/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="/static/img/adeet-ai-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- Firebase App & Auth SDK (Spark Plan Free Tier) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script>
+  try {
+    const savedTheme = localStorage.getItem('nova-theme') || 'light';
+    document.documentElement.dataset.theme = savedTheme;
+  } catch(e) {}
+</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f8f3ea;--surface:#fffaf1;--raised:#efe7d8;--line:#e4d9c4;
+  --text:#231f1a;--muted:#7d7365;--accent:#d4704d;--on-accent:#ffffff;--accent-soft:rgba(212,112,77,0.14);
+  --bad:#b8422f;--ok:#3f6b3a;
+  --ui:system-ui,-apple-system,'Segoe UI',sans-serif;--mono:ui-monospace,Menlo,monospace;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f8f3ea;--surface:#fffaf1;--raised:#efe7d8;--line:#e4d9c4;
+  --text:#231f1a;--muted:#7d7365;--accent:#d4704d;--on-accent:#ffffff;--accent-soft:rgba(212,112,77,0.14);
+  --bad:#b8422f;--ok:#3f6b3a;
+}
+:root[data-theme="light"] .brand{background:var(--raised);border-right:1px solid var(--line);}
+:root[data-theme="light"] .brand:before{content:none;}
+:root[data-theme="light"] .pitch h2{color:var(--text);}
+:root[data-theme="light"] .demo{background:var(--surface);border:1px solid var(--line);}
+:root[data-theme="light"] .demo .u{background:var(--raised);color:var(--text);}
+:root[data-theme="light"] .card h1{color:var(--text);}
+:root[data-theme="light"] .field label{color:var(--text);}
+:root[data-theme="light"] .inp input{background:#ffffff;color:var(--text);border-color:var(--line);}
+:root[data-theme="light"] .inp input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(212,112,77,0.18);}
+:root[data-theme="light"] .row{color:var(--muted);}
+:root[data-theme="light"] .sbtn{background:#ffffff;border-color:var(--line);color:var(--text);}
+:root[data-theme="light"] .sbtn:hover{background:var(--raised);border-color:var(--accent);}
+:root[data-theme="light"] .pill{background:var(--surface);border-color:var(--line);color:var(--text);}
+:root[data-theme="light"] .pill:hover{background:var(--raised);}
+:root[data-theme="light"] .go{background:var(--accent);color:#ffffff;}
+:root[data-theme="light"] .seg{background:var(--raised);border:1px solid var(--line);}
+:root[data-theme="light"] .seg button[aria-selected="true"]{background:var(--surface);color:var(--text);}
+
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#1e1915;--surface:#302820;--raised:#2a221b;--line:#43372b;
+  --text:#f0e9dc;--muted:#aa9e8c;--accent:#e8875f;--on-accent:#ffffff;--accent-soft:rgba(232,135,95,0.16);
+  --bad:#f0907a;--ok:#a8cf94;
+}
+:root[data-theme="gold"]{
+  color-scheme:dark;
+  --bg:#0b0905;--surface:#14100a;--raised:#1f1a10;--line:#3a2e19;
+  --text:#f7eed8;--muted:#a89a7c;--accent:#eab94a;--on-accent:#1a1204;--accent-soft:#3a2d0f;
+  --bad:#ff8a7a;--ok:#6fe0a8;--glow1:#eab94a45;--glow2:#ff8a3d30;
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.6 var(--ui);-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+@keyframes shimmer{from{background-position:0 0}to{background-position:200% 0}}
+@keyframes drift{from{transform:translate(-8%,-4%) scale(1)}to{transform:translate(8%,6%) scale(1.2)}}
+@keyframes float{to{background-position:0 -320px}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+
+/* brand side */
+.brand{position:relative;overflow:hidden;padding:40px 56px;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--line);background:linear-gradient(160deg,var(--surface),var(--bg))}
+.brand:before{content:"";position:absolute;width:640px;height:520px;left:-8%;top:18%;background:radial-gradient(40% 50% at 35% 50%,var(--glow1),transparent 70%),radial-gradient(40% 50% at 70% 55%,var(--glow2),transparent 70%);filter:blur(36px);animation:drift 11s ease-in-out infinite alternate;pointer-events:none}
+:root[data-theme="gold"] .brand:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background-size:320px 320px;animation:float 40s linear infinite;
+  background-image:radial-gradient(1.5px 1.5px at 18% 22%,#f6d776,transparent),radial-gradient(1px 1px at 62% 14%,#fff0b8,transparent),radial-gradient(2px 2px at 84% 48%,#eab94a,transparent),radial-gradient(1px 1px at 36% 66%,#f6d776,transparent),radial-gradient(1.5px 1.5px at 70% 86%,#fff0b8,transparent),radial-gradient(1px 1px at 8% 90%,#eab94a,transparent)}
+.logo-row{display:flex;align-items:center;gap:12px;font-weight:600;font-size:19px;letter-spacing:-.02em;position:relative;z-index:1}
+.logo{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.logo img{width:100%;height:100%;object-fit:contain;display:block}
+.pitch{position:relative;z-index:1;max-width:520px}
+.pitch h2{font-size:clamp(34px,4.2vw,54px);line-height:1.05;letter-spacing:-.035em;font-weight:500;margin:0 0 16px}
+:root[data-theme="gold"] .pitch h2{background:linear-gradient(100deg,#f7eed8,#f2c75c,#fff3c4,#e0a82e,#f7eed8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 6s linear infinite}
+.pitch p{color:var(--muted);margin:0 0 28px;font-size:16px}
+.demo{background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:420px;animation:rise .7s .2s both}
+.demo .u{margin-left:auto;width:max-content;max-width:90%;background:var(--raised);padding:8px 14px;border-radius:14px 14px 3px 14px;margin-bottom:12px;font-size:14px}
+.demo .a{display:flex;gap:10px}.demo .a .logo{width:24px;height:24px}
+.sk{flex:1;display:grid;gap:7px;padding-top:6px}.sk b{height:8px;border-radius:5px;background:var(--line);animation:pulse 1.6s infinite}
+.sk b:nth-child(1){width:92%}.sk b:nth-child(2){width:78%;animation-delay:.2s}.sk b:nth-child(3){width:54%;animation-delay:.4s}
+.foot{position:relative;z-index:1;color:var(--muted);font-size:13px}
+
+/* form side */
+.panel{display:flex;flex-direction:column;min-width:0;padding:20px 28px 28px}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.mlogo{display:none;margin-right:auto;align-items:center;gap:10px;font-weight:600}
+.pill{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.pill:hover{background:var(--raised)}
+.wrap{flex:1;display:grid;place-items:center}
+.card{width:100%;max-width:400px;animation:rise .6s both}
+.card h1{font-size:30px;letter-spacing:-.03em;font-weight:500;margin:0 0 6px;line-height:1.15}
+.sub{color:var(--muted);margin:0 0 22px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--raised);border-radius:12px;padding:4px;margin-bottom:22px}
+.seg button{padding:8px;border-radius:9px;color:var(--muted);font-weight:500}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 6px #0002}
+.social{display:grid;grid-template-columns:1fr;gap:10px}
+.sbtn{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-weight:500;cursor:pointer;transition:border-color .15s,background .15s}
+.sbtn:hover{border-color:var(--accent);background:var(--raised)}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:20px 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.field{margin-bottom:14px}
+.field label{display:flex;justify-content:space-between;font-size:13.5px;font-weight:500;margin-bottom:6px}
+.field label a{color:var(--accent);font-weight:400;text-decoration:none;cursor:pointer}.field label a:hover{text-decoration:underline}
+.inp{position:relative}
+.inp input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);outline:0;transition:border-color .15s,box-shadow .15s}
+#pass{padding-right:62px}
+.inp input::placeholder{color:var(--muted)}
+.inp input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.field.err input{border-color:var(--bad)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 10px;color:var(--muted);font-size:13px;border-radius:8px;z-index:3;cursor:pointer;pointer-events:auto}
+.msg{color:var(--bad);font-size:13px;margin-top:5px;min-height:0}
+.meter{display:flex;gap:4px;margin-top:8px}.meter i{flex:1;height:4px;border-radius:3px;background:var(--line);transition:background .2s}
+.hint{font-size:12.5px;color:var(--muted);margin-top:5px}
+.row{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;margin:4px 0 18px}
+.row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+.go{width:100%;padding:13px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .1s,opacity .15s}
+.go:hover{opacity:.92}.go:active{transform:scale(.99)}.go:disabled{opacity:.7;cursor:default}
+:root[data-theme="gold"] .go{background:linear-gradient(100deg,#b9800f,#f6d776,#b9800f);background-size:200% 100%;color:#1a1204;animation:shimmer 5s linear infinite;box-shadow:0 0 28px #eab94a30}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+.alt{text-align:center;color:var(--muted);margin:18px 0 0;font-size:14px}
+.alt button{color:var(--accent);font-weight:500}
+.legal{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px}
+.done{text-align:center}
+.tick{width:68px;height:68px;border-radius:50%;margin:0 auto 20px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:30px;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.ghost{margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);color:var(--muted)}
+.ghost:hover{background:var(--raised);color:var(--text)}
+[hidden]{display:none!important}
+@media (max-width:900px){
+  body{grid-template-columns:1fr}.brand{display:none}.mlogo{display:flex}.panel{padding:16px 20px 24px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="brand" aria-hidden="false">
+  <div class="logo-row"><span class="logo"><img src="/static/img/adeet-ai-icon.svg" alt="Adeet AI Logo"></span>Adeet AI</div>
+  <div class="pitch">
+    <h2>Think faster.<br>Build further.</h2>
+    <p>Your personal AI for writing, coding, PC control and research. Hand off complex tasks and pick up seamlessly right where you left off.</p>
+    <div class="demo" role="img" aria-label="Preview of an Adeet AI conversation">
+      <div class="u">Create full Roblox Tycoon script & push to GitHub</div>
+      <div class="a"><span class="logo"><img src="/static/img/adeet-ai-mark.svg" alt="Adeet AI"></span><div class="sk"><b></b><b></b><b></b></div></div>
+    </div>
+  </div>
+  <div class="foot">© 2026 Adeet AI. Engineered by Adeet. All rights reserved.</div>
+</section>
+
+<main class="panel">
+  <div class="top">
+    <div class="mlogo"><span class="logo"><img src="/static/img/adeet-ai-icon.svg" alt="Adeet AI Logo"></span>Adeet AI</div>
+    <button class="pill" id="theme" aria-label="Change theme">✺ <span id="tn">Light</span></button>
+  </div>
+  <div class="wrap">
+    <div class="card" id="card">
+      <div id="formView">
+        <h1 id="title">Welcome back</h1>
+        <p class="sub" id="sub">Sign in to continue to Adeet AI.</p>
+        <div class="seg" role="tablist" aria-label="Sign in or create account">
+          <button role="tab" id="tIn" aria-selected="true">Sign in</button>
+          <button role="tab" id="tUp" aria-selected="false">Create account</button>
+        </div>
+        <div class="social">
+          <button class="sbtn" type="button" id="googleBtn"><b aria-hidden="true" style="color:#4285f4;font-family:sans-serif;font-size:16px">G</b> Continue with Google</button>
+        </div>
+        <div class="or">or use your email</div>
+        <div id="authStatusBanner" role="status" hidden style="padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px;border:1px solid var(--line);"></div>
+        <form id="form" novalidate>
+          <div class="field" id="fName" hidden>
+            <label for="name">Full name</label>
+            <div class="inp"><input id="name" autocomplete="name" placeholder="Adeet Sharma"></div>
+            <div class="msg" role="alert"></div>
+          </div>
+          <div class="field" id="fEmail">
+            <label for="email">Email</label>
+            <div class="inp"><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+            <div class="msg" role="alert"></div>
+          </div>
+          <div class="field" id="fPass">
+            <label for="pass">Password <a href="#reset" id="forgot">Forgot password?</a></label>
+            <div class="inp"><input id="pass" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button class="eye" type="button" id="eye" aria-label="Show password">Show</button></div>
+            <div class="meter" id="meter" hidden><i></i><i></i><i></i><i></i></div>
+            <div class="hint" id="hint" hidden>Use 6+ characters with a mix of letters, numbers and symbols.</div>
+            <div class="msg" role="alert"></div>
+          </div>
+          <label class="row" id="remember"><input type="checkbox" id="rem" checked> Keep me signed in (Remember Me)</label>
+          <button class="go" id="go" type="submit"><span id="goText">Sign in</span></button>
+        </form>
+        <p class="alt" id="alt">New to Adeet AI? <button type="button" id="swap">Create an account</button></p>
+        <p class="legal">By continuing you agree to Adeet AI Terms & Privacy.</p>
+      </div>
+      <div class="done" id="doneView" hidden>
+        <div class="tick" aria-hidden="true">✓</div>
+        <h1 id="doneTitle">You’re in</h1>
+        <p class="sub" id="doneSub"></p>
+        <button class="go" type="button" id="open">Open Adeet AI Workspace</button>
+        <button class="ghost" type="button" id="back">Back to sign in</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+let mode='in',busy=false;
+const root=document.documentElement;
+
+/* ─── Firebase Initialization (Spark Plan Free Tier) ─── */
+const firebaseConfig = {
+  apiKey: "AIzaSyCWOGC5tjWAU0Qr1LYIcve4Q04xqMWKjvk",
+  authDomain: "adeet-ai.firebaseapp.com",
+  projectId: "adeet-ai",
+  storageBucket: "adeet-ai.firebasestorage.app",
+  messagingSenderId: "399229600548",
+  appId: "1:399229600548:web:27a365ce6a37e66236e9b1",
+  measurementId: "G-YSWM6P20S5"
+};
+
+let fbAuth = null;
+try {
+  if (typeof firebase !== 'undefined') {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    fbAuth = firebase.auth();
+  }
+} catch(e) {
+  console.warn('[Firebase Auth Init]:', e);
+}
+
+const FIREBASE_ERROR_MAP = {
+  'auth/invalid-credential': 'Incorrect email or password. Please try again.',
+  'auth/wrong-password': 'Incorrect email or password. Please try again.',
+  'auth/user-not-found': 'Incorrect email or password. Please try again.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/user-disabled': 'This account has been disabled.',
+  'auth/too-many-requests': 'Too many attempts. Please try again later.',
+  'auth/network-request-failed': 'Network connection failed. Check your internet connection.',
+  'auth/email-already-in-use': 'An account with this email already exists.',
+  'auth/weak-password': 'Your password does not meet the security requirements.',
+  'auth/popup-closed-by-user': 'Google sign-in was cancelled.',
+  'auth/cancelled-popup-request': 'Sign-in request was cancelled.'
+};
+
+function mapFirebaseError(err) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'Network connection failed. Check your internet connection.';
+  }
+  const code = err && err.code ? String(err.code).trim() : '';
+  if (code && FIREBASE_ERROR_MAP[code]) {
+    return FIREBASE_ERROR_MAP[code];
+  }
+  const msg = err && err.message ? String(err.message) : '';
+  if (/network|failed to fetch|timeout|offline/i.test(msg)) {
+    return 'Network connection failed. Check your internet connection.';
+  }
+  if (/invalid-credential|wrong-password|user-not-found|INVALID_LOGIN_CREDENTIALS/i.test(msg)) {
+    return 'Incorrect email or password. Please try again.';
+  }
+  return 'Authentication failed. Please try again.';
+}
+
+function showBanner(msg, isError) {
+  const b = $('#authStatusBanner');
+  if (!b) return;
+  b.hidden = false;
+  b.textContent = msg;
+  if (isError) {
+    b.style.background = 'color-mix(in srgb, var(--bad) 12%, transparent)';
+    b.style.borderColor = 'color-mix(in srgb, var(--bad) 40%, transparent)';
+    b.style.color = 'var(--bad)';
+  } else {
+    b.style.background = 'color-mix(in srgb, var(--ok) 12%, transparent)';
+    b.style.borderColor = 'color-mix(in srgb, var(--ok) 40%, transparent)';
+    b.style.color = 'var(--ok)';
+  }
+}
+
+function hideBanner() {
+  const b = $('#authStatusBanner');
+  if (b) { b.hidden = true; b.textContent = ''; }
+}
+
+function resetGoBtn() {
+  busy = false;
+  const go = $('#go');
+  if (go) {
+    go.disabled = false;
+    go.innerHTML = '<span id="goText">' + (mode === 'up' ? 'Create account' : 'Sign in') + '</span>';
+  }
+}
+
+try {
+  const remEl = $('#rem');
+  const savedRem = localStorage.getItem('adeet_remember_pref');
+  if (remEl && savedRem !== null) remEl.checked = (savedRem === 'true');
+  if (remEl) {
+    remEl.addEventListener('change', () => {
+      try { localStorage.setItem('adeet_remember_pref', String(remEl.checked)); } catch(e) {}
+    });
+  }
+} catch(e) {}
+
+/* theme management - default light */
+const THEMES = [['light','Light'], ['dark','Dark'], ['gold','Golden']];
+let currentTheme = 'light';
+try {
+  currentTheme = localStorage.getItem('nova-theme') || 'light';
+} catch(e) {}
+
+let ti = THEMES.findIndex(t => t[0] === currentTheme);
+if (ti < 0) ti = 0;
+root.dataset.theme = THEMES[ti][0];
+$('#tn').textContent = THEMES[ti][1];
+
+$('#theme').onclick = () => {
+  ti = (ti + 1) % THEMES.length;
+  const newTheme = THEMES[ti][0];
+  root.dataset.theme = newTheme;
+  $('#tn').textContent = THEMES[ti][1];
+  try {
+    localStorage.setItem('nova-theme', newTheme);
+  } catch(e) {}
+};
+
+/* mode switch */
+function setMode(m){
+  mode=m;const up=m==='up';
+  $('#tIn').setAttribute('aria-selected',String(!up));$('#tUp').setAttribute('aria-selected',String(up));
+  $('#title').textContent=up?'Create your account':'Welcome back';
+  $('#sub').textContent=up?'Start using Adeet AI in under a minute.':'Sign in to continue to Adeet AI.';
+  $('#fName').hidden=!up;$('#meter').hidden=!up;$('#hint').hidden=!up;
+  $('#forgot').hidden=up;
+  $('#goText').textContent=up?'Create account':'Sign in';
+  $('#pass').autocomplete=up?'new-password':'current-password';
+  $('#alt').innerHTML=up?'Already have an account? <button type="button" id="swap">Sign in</button>':'New to Adeet AI? <button type="button" id="swap">Create an account</button>';
+  $('#swap').onclick=()=>setMode(up?'in':'up');
+  clearErrors();
+}
+$('#tIn').onclick=()=>setMode('in');$('#tUp').onclick=()=>setMode('up');
+$('#swap').onclick=()=>setMode('up');
+
+/* Password Reset via Firebase Email */
+$('#forgot').onclick = async e => {
+  e.preventDefault();
+  hideBanner();
+  const em = $('#email').value.trim();
+  if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+    setErr('fEmail', 'Please enter a valid email address.');
+    $('#email').focus();
+    return;
+  }
+  clearErrors();
+  const prevText = $('#forgot').textContent;
+  $('#forgot').textContent = 'Sending link...';
+  try {
+    if (fbAuth) {
+      await fbAuth.sendPasswordResetEmail(em);
+      showBanner(`Password reset email sent to ${em}. Check your inbox or spam folder.`, false);
+    } else {
+      const r = await fetch('/api/auth/firebase_password_reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: em })
+      });
+      const d = await r.json();
+      if (d.status === 'success') {
+        showBanner(d.message || `Password reset email sent to ${em}.`, false);
+      } else {
+        showBanner(d.message || 'Unable to send password reset email.', true);
+      }
+    }
+  } catch (err) {
+    showBanner(mapFirebaseError(err), true);
+  } finally {
+    $('#forgot').textContent = prevText;
+  }
+};
+
+/* Google Sign-In — System Browser Integration (RFC 8252 & Firebase Bridge) */
+let oauthPollTimer = null;
+
+$('#googleBtn').onclick = async () => {
+  if (busy) return;
+  busy = true;
+  clearErrors();
+  
+  const gBtn = $('#googleBtn');
+  const origHtml = gBtn.innerHTML;
+  gBtn.disabled = true;
+  gBtn.innerHTML = '<span class="spin"></span><span>Opening Google Sign-In...</span>';
+  showBanner('Complete Google Sign-In in your browser. Adeet AI will sign you in automatically once finished.', false);
+
+  try {
+    const res = await fetch('/oauth/google/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const data = await res.json();
+    
+    if (data.status !== 'browser_opened' || !data.state) {
+      throw new Error(data.message || 'Failed to start Google authentication.');
+    }
+
+    gBtn.innerHTML = '<span class="spin"></span><span>Waiting for browser sign-in...</span>';
+    
+    // Poll for OAuth completion
+    const startTime = Date.now();
+    const state = data.state;
+    
+    if (oauthPollTimer) clearInterval(oauthPollTimer);
+    oauthPollTimer = setInterval(async () => {
+      // 5-minute timeout check
+      if (Date.now() - startTime > 300000) {
+        clearInterval(oauthPollTimer);
+        oauthPollTimer = null;
+        busy = false;
+        gBtn.disabled = false;
+        gBtn.innerHTML = origHtml;
+        setErr('fPass', 'Google Sign-In timed out. Please click Continue with Google to try again.');
+        return;
+      }
+
+      try {
+        const pollRes = await fetch('/oauth/google/poll?state=' + encodeURIComponent(state));
+        const pollData = await pollRes.json();
+        
+        if (pollData.status === 'success' && pollData.user) {
+          clearInterval(oauthPollTimer);
+          oauthPollTimer = null;
+          busy = false;
+          
+          localStorage.setItem('adeet_ai_user', JSON.stringify(pollData.user));
+          $('#doneTitle').textContent = `Welcome, ${pollData.user.name || 'User'}!`;
+          $('#doneSub').textContent = `Signed in with Google (${pollData.user.email}).`;
+          $('#formView').hidden = true;
+          $('#doneView').hidden = false;
+          setTimeout(() => { window.location.replace('/app'); }, 600);
+        } else if (pollData.status === 'error') {
+          clearInterval(oauthPollTimer);
+          oauthPollTimer = null;
+          busy = false;
+          gBtn.disabled = false;
+          gBtn.innerHTML = origHtml;
+          setErr('fPass', pollData.message || 'Google authentication failed.');
+        }
+      } catch (pollErr) {
+        // Network blip while polling; ignore and continue polling
+      }
+    }, 1200);
+
+  } catch (err) {
+    busy = false;
+    gBtn.disabled = false;
+    gBtn.innerHTML = origHtml;
+    setErr('fPass', err.message || 'Unable to open system browser for Google Sign-In.');
+  }
+};
+
+/* show password */
+const eyeBtn = $('#eye');
+if (eyeBtn) {
+  eyeBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const p = $('#pass');
+    if (!p) return;
+    const show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    eyeBtn.textContent = show ? 'Hide' : 'Show';
+    eyeBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+}
+
+/* strength */
+function score(v){let s=0;if(v.length>=6)s++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))s++;if(/\d/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;return s}
+$('#pass').addEventListener('input',e=>{
+  const s=score(e.target.value),col=['var(--bad)','var(--bad)','#e8b84a','var(--ok)','var(--ok)'][s];
+  document.querySelectorAll('#meter i').forEach((b,i)=>b.style.background=i<s&&e.target.value?col:'');
+  clearErr('fPass');
+});
+$('#email').addEventListener('input',()=>clearErr('fEmail'));
+$('#name').addEventListener('input',()=>clearErr('fName'));
+
+/* validation */
+function setErr(id,t){const f=$('#'+id);f.classList.add('err');f.querySelector('.msg').textContent=t}
+function clearErr(id){const f=$('#'+id);f.classList.remove('err');f.querySelector('.msg').textContent=''}
+function clearErrors(){['fName','fEmail','fPass'].forEach(clearErr);hideBanner();}
+function validate(){
+  clearErrors();let first=null;
+  const fail=(id,msg,el)=>{setErr(id,msg);first=first||el};
+  if(mode==='up'&&!$('#name').value.trim())fail('fName','Please enter your name.',$('#name'));
+  const em=$('#email').value.trim();
+  if(!em)fail('fEmail','Please enter your email.',$('#email'));
+  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))fail('fEmail','Please enter a valid email.',$('#email'));
+  const pw=$('#pass').value;
+  if(!pw)fail('fPass','Please enter your password.',$('#pass'));
+  else if(pw.length<6)fail('fPass','Password must be at least 6 characters.',$('#pass'));
+  if(first)first.focus();
+  return !first;
+}
+
+/* Authentication Pipeline (Genuine Firebase Auth + Session Sync) */
+async function submitAuth(e) {
+  e.preventDefault();
+  if (busy || !validate()) return;
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    setErr('fPass', 'Network connection failed. Check your internet connection.');
+    return;
+  }
+
+  if (!fbAuth) {
+    setErr('fPass', 'Authentication service could not initialize. Please check your internet connection and reload.');
+    return;
+  }
+
+  busy = true;
+  const go = $('#go');
+  go.disabled = true;
+  go.innerHTML = '<span class="spin"></span><span>' + (mode === 'up' ? 'Creating account' : 'Signing in') + '…</span>';
+
+  const email = $('#email').value.trim();
+  const password = $('#pass').value;
+  const name = $('#name').value.trim();
+  const remember = $('#rem') ? $('#rem').checked : true;
+
+  try {
+    const persistenceMode = remember
+      ? firebase.auth.Auth.Persistence.LOCAL
+      : firebase.auth.Auth.Persistence.SESSION;
+    await fbAuth.setPersistence(persistenceMode);
+  } catch (persistErr) {
+    console.warn('[Persistence warning]:', persistErr);
+  }
+
+  // ── Mode: Create Account ──
+  if (mode === 'up') {
+    try {
+      const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+      if (name) {
+        await cred.user.updateProfile({ displayName: name });
+      }
+      cred.user.sendEmailVerification().catch(() => {});
+      const idToken = await cred.user.getIdToken(true);
+
+      const res = await fetch('/api/auth/firebase_session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken, remember })
+      });
+      const data = await res.json();
+      if (!res.ok || data.status !== 'success') {
+        resetGoBtn();
+        setErr('fEmail', data.message || 'Unable to complete account setup.');
+        return;
+      }
+
+      if (data.user) {
+        try { localStorage.setItem('adeet_ai_user', JSON.stringify(data.user)); } catch(ex) {}
+      }
+
+      if (!data.user.email_verified && !data.user.is_creator) {
+        resetGoBtn();
+        $('#doneTitle').textContent = 'Verify Your Email';
+        $('#doneSub').textContent = `We sent a verification link to ${email}. Confirm your email before opening the workspace.`;
+        $('#open').textContent = 'Check Verification Status';
+        $('#open').onclick = async () => {
+          try {
+            if (fbAuth && fbAuth.currentUser) {
+              await fbAuth.currentUser.reload();
+              if (fbAuth.currentUser.emailVerified) {
+                const refreshedToken = await fbAuth.currentUser.getIdToken(true);
+                await fetch('/api/auth/refresh_verification', {
+                  method: 'POST',
+                  headers: {'Content-Type': 'application/json'},
+                  body: JSON.stringify({ idToken: refreshedToken })
+                });
+                window.location.replace('/app');
+                return;
+              }
+            }
+            alert('Email not yet verified. Please click the link in your email inbox, then try again.');
+          } catch(verErr) {
+            alert(mapFirebaseError(verErr));
+          }
+        };
+        $('#formView').hidden = true;
+        $('#doneView').hidden = false;
+        return;
+      }
+
+      $('#doneTitle').textContent = 'Account Created!';
+      $('#doneSub').textContent = `Signed in as ${data.user.name}. Redirecting...`;
+      $('#formView').hidden = true;
+      $('#doneView').hidden = false;
+      setTimeout(() => { window.location.replace('/app'); }, 600);
+      return;
+    } catch (fbErr) {
+      resetGoBtn();
+      const friendly = mapFirebaseError(fbErr);
+      if (fbErr && (fbErr.code === 'auth/email-already-in-use' || fbErr.code === 'auth/invalid-email')) {
+        setErr('fEmail', friendly);
+      } else {
+        setErr('fPass', friendly);
+      }
+      return;
+    }
+  }
+
+  // ── Mode: Sign In ──
+  try {
+    const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+    const idToken = await cred.user.getIdToken(true);
+
+    const res = await fetch('/api/auth/firebase_session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken, remember })
+    });
+    const data = await res.json();
+    if (!res.ok || data.status !== 'success') {
+      resetGoBtn();
+      setErr('fPass', data.message || 'Authentication failed. Please try again.');
+      return;
+    }
+
+    if (data.user) {
+      try { localStorage.setItem('adeet_ai_user', JSON.stringify(data.user)); } catch(ex) {}
+    }
+    showBanner(`Signed in as ${data.user.display_name || data.user.email}. Opening workspace...`, false);
+    $('#doneTitle').textContent = 'Welcome Back!';
+    $('#doneSub').textContent = `Signed in as ${data.user.display_name || data.user.name} (${data.user.email}).`;
+    $('#formView').hidden = true;
+    $('#doneView').hidden = false;
+    setTimeout(() => { window.location.replace('/app'); }, 500);
+  } catch (fbErr) {
+    resetGoBtn();
+    const friendly = mapFirebaseError(fbErr);
+    if (fbErr && fbErr.code === 'auth/invalid-email') {
+      setErr('fEmail', friendly);
+    } else {
+      setErr('fPass', friendly);
+    }
+  }
+}
+
+$('#form').addEventListener('submit', submitAuth);
+
+$('#back').onclick = () => {
+  $('#doneView').hidden = true;
+  $('#formView').hidden = false;
+  $('#pass').value = '';
+  document.querySelectorAll('#meter i').forEach(b => b.style.background = '');
+};
+
+$('#open').onclick = () => {
+  window.location.replace('/app');
+};
+
+/* Automatic Persistent Session Restore & Token Refresh */
+(function checkExistingSession() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('error')) {
+    setErr('fPass', params.get('error'));
+  }
+
+  fetch('/api/auth/session')
+    .then(r => r.json())
+    .then(async d => {
+      if (d && d.status === 'success' && d.user) {
+        try { localStorage.setItem('adeet_ai_user', JSON.stringify(d.user)); } catch(e) {}
+        window.location.replace('/app');
+        return;
+      }
+      // If backend session expired, check once whether Firebase SDK holds a persisted Remember-Me session and refresh ID token
+      const remPref = (() => {
+        try { return localStorage.getItem('adeet_remember_pref') !== 'false'; } catch(e) { return true; }
+      })();
+      if (fbAuth && remPref && !busy) {
+        const unsub = fbAuth.onAuthStateChanged(async (fbUser) => {
+          unsub();
+          if (!fbUser || busy) return;
+          try {
+            const freshToken = await fbUser.getIdToken(true);
+            const syncRes = await fetch('/api/auth/firebase_session', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ idToken: freshToken, remember: true })
+            });
+            const syncData = await syncRes.json();
+            if (syncData && syncData.status === 'success') {
+              try { localStorage.setItem('adeet_ai_user', JSON.stringify(syncData.user)); } catch(e) {}
+              window.location.replace('/app');
+            }
+          } catch(e) {}
+        });
+      }
+    }).catch(() => {});
+})();
+</script>
+</body>
+</html>

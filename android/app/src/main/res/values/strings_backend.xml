@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adeet_production_backend_url">https://adeet-ai-official.netlify.app</string>
+</resources>

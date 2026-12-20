@@ -1,0 +1,50 @@
+name: AdeetAIApple
+options:
+  bundleIdPrefix: com.adeet.ai
+  deploymentTarget:
+    macOS: "15.0"
+    iOS: "17.0"
+packages:
+  AdeetAppleCore:
+    path: .
+targets:
+  AdeetAIMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: macOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.adeet.ai.macos
+        SWIFT_VERSION: "6.0"
+        INFOPLIST_FILE: macOS/Info.plist
+        CODE_SIGN_ENTITLEMENTS: macOS/AdeetMac.entitlements
+    dependencies:
+      - package: AdeetAppleCore
+        product: AdeetFoundation
+      - package: AdeetAppleCore
+        product: AdeetAIProviders
+      - package: AdeetAppleCore
+        product: AdeetMemory
+      - package: AdeetAppleCore
+        product: AdeetAgents
+  AdeetAIiOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.adeet.ai.ios
+        SWIFT_VERSION: "6.0"
+        INFOPLIST_FILE: iOS/Info.plist
+        CODE_SIGN_ENTITLEMENTS: iOS/AdeetiOS.entitlements
+    dependencies:
+      - package: AdeetAppleCore
+        product: AdeetFoundation
+      - package: AdeetAppleCore
+        product: AdeetAIProviders
+      - package: AdeetAppleCore
+        product: AdeetMemory
+      - package: AdeetAppleCore
+        product: AdeetAgents

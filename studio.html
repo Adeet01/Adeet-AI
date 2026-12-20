@@ -58,6 +58,8 @@
 
     <div class="studio-tabs" id="webStudioTabs">
       <button type="button" class="adeet-tab-btn active" data-wtab="ig_studio">Social Media Studio</button>
+      <button type="button" class="adeet-tab-btn" data-wtab="dots">My Dots &amp; Workspace</button>
+      <button type="button" class="adeet-tab-btn" data-wtab="computer_use">Computer Use</button>
       <button type="button" class="adeet-tab-btn" data-wtab="smart_home">Smart Home &amp; Device Manager</button>
       <button type="button" class="adeet-tab-btn" data-wtab="automation">Automation Center</button>
       <button type="button" class="adeet-tab-btn" data-wtab="social">Connected Accounts</button>
@@ -72,6 +74,7 @@
 <script defer src="js/app.js"></script>
 <script defer src="js/adeet_advanced_suite.js"></script>
 <script defer src="js/adeet_universal_control.js"></script>
+<script defer src="js/adeet_dots.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   let curTab = 'ig_studio';
@@ -85,6 +88,8 @@ document.addEventListener('DOMContentLoaded', () => {
   async function renderWebTab() {
     const host = document.getElementById('webStudioBody');
     if (curTab === 'ig_studio' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderInstagramStudioTab(host, webApiJson);
+    if (curTab === 'dots' && window.AdeetDotsUI) return window.AdeetDotsUI.renderDotsDashboardTab(host, webApiJson);
+    if (curTab === 'computer_use' && window.AdeetDotsUI) return window.AdeetDotsUI.renderComputerUseTab(host, webApiJson);
     if (curTab === 'smart_home' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderSmartHomeTab(host, webApiJson);
     if (curTab === 'automation' && window.AdeetAdvancedUI) return window.AdeetAdvancedUI.renderAutomationCenterTab(host, webApiJson);
     if (curTab === 'universal' && window.AdeetUniversalControlUI) return window.AdeetUniversalControlUI.renderUniversalControlTab(host, webApiJson);

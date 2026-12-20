@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-theme-pref="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adeet Bar</title>
+<style>
+/* Exact theme tokens ported from adeet-overlay-v4.html */
+:root{
+  --card:#fffdf9; --line:#ecdfd0; --chip:#f4eadf; --ink:#231d19; --mute:#8f8074;
+  --acc:#d4694a; --acc-soft:#fbe9e0; --ok:#3f9468; --bad:#b9382f;
+  --pill:#231d19; --pill-ink:#fdf8f1; --desk:#2b2724; --win:#fffdf9;
+  --dark:#1f1a17; --dark-line:#3a312a; --dark-ink:#f4ece3; --dark-mute:#b3a495;
+  --shadow:0 18px 50px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.12);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --card:#26201c; --line:#3a312a; --chip:#322a25; --ink:#f4ece3; --mute:#a89888;
+  --acc:#e2805f; --acc-soft:#3a2620; --ok:#6fc395; --bad:#f08a80;
+  --pill:#f4ece3; --pill-ink:#1d1815; --win:#26201c;
+  --shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 1px #ffffff0a;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){
+  :root[data-theme-pref="system"]{
+    --card:#26201c; --line:#3a312a; --chip:#322a25; --ink:#f4ece3; --mute:#a89888;
+    --acc:#e2805f; --acc-soft:#3a2620; --ok:#6fc395; --bad:#f08a80;
+    --pill:#f4ece3; --pill-ink:#1d1815; --win:#26201c;
+    --shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 1px #ffffff0a;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;padding:0;overflow:hidden;background:transparent!important;font:15px/1.45 var(--sans);color:var(--ink)}
+body.standalone-preview{background:var(--desk)!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+svg{display:block}
+
+/* Transparent shadow margin shell so native frameless window never clips corners */
+.shell{padding:10px 14px 26px;width:100%}
+
+/* ===== the bar: small pill by default, card when in use ===== */
+#bar{position:relative;margin:0 auto;width:min(640px,calc(100% - 24px));background:var(--card);border:1px solid var(--line);border-radius:30px;box-shadow:var(--shadow);overflow:hidden;transition:width .22s ease,border-radius .22s ease,background .22s ease}
+body:not(.standalone-preview) #bar{width:min(640px,100%)}
+.top{display:flex;align-items:center;gap:10px;padding:14px 14px 14px 16px;transition:padding .22s ease}
+.drag-region{cursor:grab}
+.drag-region:active{cursor:grabbing}
+.mark{flex:none;width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#f3e4d3 50%,var(--acc) 50%);display:grid;place-items:center;font:600 28px/1 var(--serif);color:#231d19;transition:all .22s ease}
+#q{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:400 clamp(16px,2.6vw,21px) var(--sans);padding:10px 4px}
+#q::placeholder{color:var(--mute)}
+.rb{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.rb svg,.rb .w,.rb .w i,.rb .wake-dot,.rb .sq,.mark *{pointer-events:none}
+.rb.fill{background:var(--chip);color:var(--ink)}
+.rb.go{position:relative;background:var(--acc);color:#fff}
+.rb.go .w{display:none;gap:3px;align-items:center;height:16px}
+.rb.go .w i{width:3px;border-radius:3px;background:#fff;height:5px;transition:height .06s linear}
+.rb.go.on{box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 25%,transparent)}
+.rb.go.on svg{display:none}
+.rb.go.on .w{display:flex}
+.wake-dot{display:none;position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--ok);border:2px solid var(--dark)}
+.rb.go[data-wake="true"] .wake-dot{display:block}
+.sq{width:14px;height:14px;border-radius:3px;background:currentColor}
+@media (hover:hover){.rb:hover{background:var(--chip)}.rb.go:hover{background:var(--acc);filter:brightness(1.07)}}
+button:focus-visible,#q:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:12px}
+
+/* compact = the small idle pill */
+#bar.compact{width:300px;max-width:calc(100% - 24px);background:var(--dark);border-color:var(--dark-line);border-radius:18px}
+body:not(.standalone-preview) #bar.compact{max-width:100%}
+.compact .top{padding:9px 10px;gap:8px}
+.mark[aria-expanded="true"]{box-shadow:0 0 0 2px var(--acc)}
+.compact .mark{width:34px;height:34px;border-radius:10px;font-size:22px}
+.compact #q{color:var(--dark-ink);font-size:16px;padding:6px 2px}
+.compact #q::placeholder{color:var(--dark-mute)}
+.compact #opt,.compact #stop{display:none}
+.compact .rb.go{width:34px;height:34px}
+.compact .rb.go svg{width:18px;height:18px}
+
+.panel{border-top:1px solid var(--line);padding:14px 18px 12px}
+.panel[hidden]{display:none}
+.msg{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#msg{font:400 clamp(16px,2.4vw,20px)/1.35 var(--sans);margin:2px 0 0;word-break:break-word}
+.x{flex:none;width:36px;height:36px;margin:-6px -8px 0 0;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.ask{margin:12px 0 4px;padding:14px;border-radius:18px;background:var(--acc-soft);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.ask[hidden],.opts[hidden]{display:none}
+.ask b{display:block;font:500 18px var(--serif)}
+.ask p{margin:2px 0 12px;color:var(--mute);font-size:14px}
+.ask .acts{display:flex;gap:8px;flex-wrap:wrap}
+.allow,.deny{min-height:44px;padding:0 22px;border-radius:999px;font-weight:600}
+.allow{background:var(--pill);color:var(--pill-ink)}
+.deny{border:1px solid var(--line);background:var(--card)}
+.opts{display:flex;flex-direction:column;gap:16px;margin:14px 0 6px;max-height:48vh;overflow:auto;overscroll-behavior:contain}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp>small{color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.opts button{min-height:40px;padding:0 16px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-size:14px}
+.opts button[aria-pressed="true"]{background:var(--pill);color:var(--pill-ink);border-color:var(--pill)}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px;color:var(--mute)}
+.foot span:first-child{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+#st{color:var(--acc);font-weight:600;white-space:nowrap}
+
+@media (max-width:480px){
+  .shell{padding:6px 8px 18px}
+  #bar,#bar.compact{width:calc(100% - 24px);max-width:calc(100% - 24px)}
+  .top{gap:6px;padding:10px 10px 10px 12px}
+  .mark,.compact .mark{width:42px;height:42px;font-size:24px}
+  .rb,.rb.go,.compact .rb.go,.x,.allow,.deny,.opts button{min-width:42px;min-height:42px}
+  .rb,.rb.go,.compact .rb.go{width:42px;height:42px}
+  #q,.compact #q{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body tabindex="-1">
+<div class="shell">
+  <div id="bar" class="compact" role="region" aria-label="Adeet Bar">
+    <div class="top drag-region" id="topDrag">
+      <button type="button" class="mark" id="mark" aria-label="Adeet settings" aria-expanded="false" aria-controls="opts">A</button>
+      <input id="q" autocomplete="off" enterkeyhint="send" placeholder="Ask Adeet…" aria-label="Ask Adeet">
+      <button type="button" class="rb" id="opt" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></button>
+      <button type="button" class="rb fill" id="stop" aria-label="Stop"><span class="sq"></span></button>
+      <button type="button" class="rb go" id="mic" aria-label="Voice" aria-pressed="false" data-wake="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg><span class="w" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><i class="wake-dot" aria-hidden="true"></i></button>
+    </div>
+    <div class="panel" id="panel" hidden>
+      <div class="msg"><p id="msg" style="margin:0"></p><button type="button" class="x" id="close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="ask" id="ask" hidden><b id="askt"></b><p id="askp"></p><div class="acts"><button type="button" class="allow" id="allow">Allow</button><button type="button" class="deny" id="deny">Cancel</button></div></div>
+      <div class="opts" id="opts" hidden>
+        <div class="grp"><small>Mode</small><div class="chips">
+          <button type="button" data-mode="Commands" aria-pressed="false">Commands</button>
+          <button type="button" data-mode="Direct" aria-pressed="true">Direct</button>
+          <button type="button" data-mode="Live" aria-pressed="false">Live</button></div></div>
+        <div class="grp"><small>Ask before acting</small><div class="chips">
+          <button type="button" data-ask="matters" aria-pressed="true">Only when it matters</button>
+          <button type="button" data-ask="every" aria-pressed="false">Every action</button>
+          <button type="button" data-ask="never" aria-pressed="false">Never</button></div></div>
+        <div class="grp"><small>Screen tools</small><div class="chips">
+          <button type="button" data-cmd="show numbers">Show numbers</button>
+          <button type="button" data-cmd="draw mode">Draw</button>
+          <button type="button" data-cmd="clear drawings">Clear drawings</button>
+          <button type="button" data-cmd="pause">Pause</button></div></div>
+        <div class="grp"><small>Options</small><div class="chips">
+          <button type="button" data-flag="cursor" aria-pressed="true">AI cursor</button>
+          <button type="button" data-flag="highlight" aria-pressed="false">Highlight only</button>
+          <button type="button" id="theme" aria-pressed="false">Dark mode</button></div></div>
+        <div class="grp"><small>Voice · Listening</small><div class="chips">
+          <button type="button" data-vlisten="tap" aria-pressed="true">Tap to talk</button>
+          <button type="button" data-vlisten="hold" aria-pressed="false">Hold to talk</button>
+          <button type="button" data-vlisten="wake" aria-pressed="false">Hey Adeet</button></div></div>
+        <div class="grp"><small>Voice · Auto-run</small><div class="chips">
+          <button type="button" data-vautorun="true" aria-pressed="true">On</button>
+          <button type="button" data-vautorun="false" aria-pressed="false">Confirm first</button></div></div>
+        <div class="grp"><small>Voice · Silence delay</small><div class="chips">
+          <button type="button" data-vsilence="500" aria-pressed="false">500ms</button>
+          <button type="button" data-vsilence="900" aria-pressed="true">900ms</button>
+          <button type="button" data-vsilence="1400" aria-pressed="false">1400ms</button>
+          <button type="button" data-vsilence="2000" aria-pressed="false">2000ms</button></div></div>
+        <div class="grp"><small>Voice · Follow-up window</small><div class="chips">
+          <button type="button" data-vfollowup="0" aria-pressed="false">Off</button>
+          <button type="button" data-vfollowup="8" aria-pressed="true">8s</button>
+          <button type="button" data-vfollowup="15" aria-pressed="false">15s</button></div></div>
+        <div class="grp"><small>Voice · Microphone &amp; Language</small><div class="chips">
+          <button type="button" id="btnMicPick" aria-pressed="false">Mic: System Default</button>
+          <button type="button" data-vlang="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-vlang="en" aria-pressed="false">English</button>
+          <button type="button" data-vlang="hi" aria-pressed="false">Hindi</button>
+          <button type="button" data-vlang="hinglish" aria-pressed="false">Hinglish</button></div></div>
+        <div class="grp"><small>Voice · Speak replies</small><div class="chips">
+          <button type="button" data-vspeak="false" aria-pressed="true">Off</button>
+          <button type="button" data-vspeak="true" aria-pressed="false">On</button></div></div>
+      </div>
+      <div class="foot"><span><i class="dot"></i><span id="model">Adeet Cloud · Direct</span></span><span id="st">Ready</span></div>
+    </div>
+  </div>
+</div>
+
+<script src="/src/agent/overlay.js"></script>
+<script src="/src/agent/cursor.js"></script>
+<script src="/src/agent/voiceState.js"></script>
+<script src="/src/agent/voice.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const root = document.documentElement;
+  const bar = $('#bar');
+  const q = $('#q');
+  const panel = $('#panel');
+  const askEl = $('#ask');
+  const optsEl = $('#opts');
+  const micBtn = $('#mic');
+
+  if (window.location.search.includes('preview=1')) {
+    document.body.classList.add('standalone-preview');
+  }
+
+  let qtBarBridge = null;
+  let pending = null;
+  let pendingMeta = null;
+  let listening = false;
+  let mode = localStorage.getItem('adeet_bar_mode') || 'Direct';
+  let activeModelLabel = 'Adeet Cloud';
+  let currentThemePref = localStorage.getItem('adeet_bar_theme_pref') || 'system';
+  let suppressCompactExpandUntilSpeech = false;
+  let manualWidthLocked = false;
+  let lastCompactState = true;
+  let pointerDownInBar = false;
+  let availableMics = [];
+
+  const S = {
+    cursor: localStorage.getItem('adeet_show_ai_cursor') !== 'false',
+    highlight: false,
+    ask: 'matters',
+  };
+
+  const cursorCtrl = typeof window.AdeetCursorController === 'function'
+    ? new window.AdeetCursorController({ visible: S.cursor })
+    : null;
+
+  function resolveTheme(pref) {
+    if (pref === 'light' || pref === 'dark') return pref;
+    try {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch (_) {
+      return 'light';
+    }
+  }
+
+  function applyTheme(pref, persist = false) {
+    const clean = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+    currentThemePref = clean;
+    root.dataset.themePref = clean;
+    root.dataset.theme = resolveTheme(clean);
+    $('#theme').setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+    if (persist) {
+      try { localStorage.setItem('adeet_bar_theme_pref', clean); } catch (_) {}
+      saveBarPrefs({ bar_theme: clean });
+    }
+  }
+
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (currentThemePref === 'system') applyTheme('system', false);
+    });
+  } catch (_) {}
+
+  function saveBarPrefs(patch) {
+    fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Adeet-Client': 'desktop-bar' },
+      body: JSON.stringify(patch || {}),
+    }).catch(() => {});
+  }
+
+  function updateFooterModel() {
+    const liveNote = mode === 'Live' ? ' · Sends voice and screen to Google' : '';
+    $('#model').textContent = `${activeModelLabel} · ${mode}${liveNote}`;
+  }
+
+  function notifyNativeSize(forceWidth = false) {
+    if (!qtBarBridge || typeof qtBarBridge.resizeBar !== 'function') return;
+    const isCompact = bar.classList.contains('compact');
+    const rect = bar.getBoundingClientRect();
+    let wantedW = 0;
+    if (forceWidth || isCompact !== lastCompactState) {
+      if (!manualWidthLocked) {
+        wantedW = isCompact ? 332 : 672;
+      }
+      lastCompactState = isCompact;
+    }
+    const wantedH = isCompact
+      ? Math.max(84, Math.round(rect.height) + 34)
+      : Math.max(120, Math.round(rect.height) + 38);
+    try { qtBarBridge.resizeBar(wantedW, wantedH); } catch (_) {}
+  }
+
+  function scheduleResize(forceWidth = false) {
+    notifyNativeSize(forceWidth);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => notifyNativeSize(forceWidth));
+    }
+    setTimeout(() => notifyNativeSize(forceWidth), 45);
+    setTimeout(() => notifyNativeSize(false), 240);
+  }
+
+  let hoveringBar = false;
+  function sync(forceCollapse = false) {
+    const optsOpen = !optsEl.hidden && !panel.hidden;
+    $('#mark').setAttribute('aria-expanded', String(optsOpen));
+    const focusedForTyping = document.activeElement === q && !suppressCompactExpandUntilSpeech;
+    const keepExpandedForPointer = !forceCollapse && !bar.classList.contains('compact') && (hoveringBar || pointerDownInBar);
+    const open = !forceCollapse && (!panel.hidden || focusedForTyping || Boolean(q.value) || keepExpandedForPointer);
+    bar.classList.toggle('compact', !open);
+    q.placeholder = open ? 'Ask Adeet to do something…' : 'Ask Adeet…';
+    const vCfg = voiceClient && voiceClient.machine ? voiceClient.machine.config : {};
+    micBtn.setAttribute('data-wake', String(Boolean(vCfg.wakeWord)));
+    scheduleResize(Boolean(forceCollapse));
+  }
+
+  function show(msg, st = 'Ready') {
+    panel.hidden = false;
+    $('#msg').textContent = msg;
+    $('#st').textContent = st;
+    sync();
+  }
+
+  function setStatusOnly(st) {
+    $('#st').textContent = st || 'Ready';
+  }
+
+  function setMicWaveformLevel(level) {
+    const bars = micBtn.querySelectorAll('.w i');
+    const lv = Math.max(0, Math.min(1, Number(level || 0)));
+    const phase = (Date.now() / 180) % (Math.PI * 2);
+    const mults = [0.55, 0.85, 1.0, 0.8, 0.5];
+    bars.forEach((b, idx) => {
+      const idleFloor = 5 + Math.max(0, Math.sin(phase + idx * 0.9)) * 4;
+      const h = Math.round(Math.max(idleFloor, 4 + lv * 14 * mults[idx % mults.length]));
+      b.style.height = `${Math.max(4, Math.min(17, h))}px`;
+    });
+  }
+
+  function closePanel(opts = {}) {
+    pending = null;
+    pendingMeta = null;
+    listening = false;
+    suppressCompactExpandUntilSpeech = false;
+    micBtn.classList.remove('on');
+    micBtn.setAttribute('aria-pressed', 'false');
+    askEl.hidden = true;
+    optsEl.hidden = true;
+    panel.hidden = true;
+    q.value = '';
+    q.blur();
+    try { document.body.focus(); } catch (_) {}
+    if (voiceClient && !opts.skipStop) {
+      if (voiceClient.machine) voiceClient.machine.setApprovalOpen(false);
+      voiceClient.stop('panel_closed').catch(() => {});
+    }
+    sync(true);
+    scheduleResize(true);
+  }
+
+  function ask(title, detail, fn, meta = null) {
+    pending = fn;
+    pendingMeta = meta;
+    $('#askt').textContent = title || 'Allow action?';
+    $('#askp').textContent = detail || 'Confirm before Adeet proceeds.';
+    askEl.hidden = false;
+    if (voiceClient && voiceClient.machine) {
+      voiceClient.machine.setApprovalOpen(true);
+    }
+    show('Needs your OK', 'Waiting');
+  }
+
+  function clearAsk() {
+    pending = null;
+    pendingMeta = null;
+    askEl.hidden = true;
+    if (voiceClient && voiceClient.machine) {
+      voiceClient.machine.setApprovalOpen(false);
+    }
+  }
+
+  const RISKY_RE = /\b(send|buy|purchase|order|pay|checkout|delete|remove|erase|trash|move|record)\b/i;
+
+  function renderVoiceUIState(snap) {
+    if (!snap) return;
+    listening = Boolean(snap.micOpen);
+    micBtn.classList.toggle('on', listening);
+    micBtn.setAttribute('aria-pressed', String(listening));
+    micBtn.setAttribute('data-wake', String(Boolean(snap.wakeActive)));
+
+    if (snap.state === 'listening') {
+      if (snap.expanded) {
+        suppressCompactExpandUntilSpeech = false;
+        show(snap.waitingApproval ? 'Waiting for "allow" or "cancel"…' : 'Listening…', 'Listening');
+      } else {
+        setStatusOnly('Listening');
+        sync();
+      }
+    } else if (snap.state === 'hearing') {
+      suppressCompactExpandUntilSpeech = false;
+      show(snap.partialText ? `Hearing: "${snap.partialText}"` : 'Hearing you…', 'Hearing you');
+    } else if (snap.state === 'transcribing') {
+      suppressCompactExpandUntilSpeech = false;
+      if (snap.partialText) q.value = snap.partialText;
+      if (snap.awaitingConfirm) {
+        show(`Confirm: say "go" or press Enter to run "${snap.partialText}"`, 'Waiting');
+      } else {
+        show(snap.partialText ? `Understanding: "${snap.partialText}"` : 'Understanding…', 'Understanding');
+      }
+    } else if (snap.state === 'running') {
+      suppressCompactExpandUntilSpeech = false;
+      show(`Running "${snap.text || q.value}"…`, 'Working');
+    } else if (snap.state === 'follow-up') {
+      suppressCompactExpandUntilSpeech = false;
+      setStatusOnly('Say more');
+      sync();
+    } else if (snap.state === 'idle') {
+      if (snap.reason === 'no_speech_timeout' || snap.reason === 'followup_timeout') {
+        closePanel();
+      } else {
+        setStatusOnly('Ready');
+        sync();
+      }
+    }
+  }
+
+  const voiceClient = typeof window.AdeetVoiceClient === 'function'
+    ? new window.AdeetVoiceClient({
+        onState: renderVoiceUIState,
+        onLevel: setMicWaveformLevel,
+        onTranscript: (t) => {
+          if (!t || !t.text) return;
+          q.value = t.text;
+          suppressCompactExpandUntilSpeech = false;
+          if (t.partial) {
+            show(`Hearing: "${t.text}"`, 'Hearing you');
+          } else {
+            sync();
+          }
+        },
+        onPendingConfirm: (p) => {
+          if (p && p.text) {
+            q.value = p.text;
+            show(`Say "go" or press Enter to run "${p.text}"`, 'Waiting');
+          }
+        },
+        onExecute: (text, src, meta) => {
+          q.value = '';
+          handleRequest(text, src || 'voice', meta || {});
+        },
+        onControl: (ctrl) => {
+          if (!ctrl) return;
+          if (ctrl.action === 'stop') {
+            handleRequest('stop', 'voice');
+          } else if (ctrl.action === 'cancel_grace') {
+            q.value = '';
+            show('Cancelled.', 'Ready');
+          } else if (ctrl.action === 'cancel') {
+            clearAsk();
+            show('Cancelled.', 'Ready');
+          } else if (ctrl.action === 'approve' && pending) {
+            const fn = pending;
+            clearAsk();
+            fn();
+          } else if (ctrl.action === 'deny') {
+            clearAsk();
+            show('Cancelled.', 'Ready');
+          } else if (ctrl.action === 'pause') {
+            handleRequest('pause', 'voice');
+          } else if (ctrl.action === 'resume') {
+            handleRequest('resume', 'voice');
+          } else if (ctrl.action === 'close') {
+            closePanel();
+          }
+        },
+        onTimeout: () => closePanel(),
+      })
+    : null;
+
+  if (voiceClient) {
+    voiceClient.onError((errMsg) => {
+      show(`${errMsg} — you can type your request above.`, 'Ready');
+    });
+  }
+
+  window.__ADEET_VOICE__ = voiceClient;
+
+  function syncVoiceChips() {
+    if (!voiceClient || !voiceClient.machine) return;
+    const c = voiceClient.machine.config;
+    document.querySelectorAll('[data-vlisten]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.vlisten === c.listeningMode));
+    });
+    document.querySelectorAll('[data-vautorun]').forEach((b) => {
+      b.setAttribute('aria-pressed', String((b.dataset.vautorun === 'true') === Boolean(c.autoRun)));
+    });
+    document.querySelectorAll('[data-vsilence]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.vsilence) === Number(c.silenceDelayMs)));
+    });
+    document.querySelectorAll('[data-vfollowup]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.vfollowup) === Number(c.followUpSec)));
+    });
+    document.querySelectorAll('[data-vlang]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.vlang === c.language));
+    });
+    document.querySelectorAll('[data-vspeak]').forEach((b) => {
+      b.setAttribute('aria-pressed', String((b.dataset.vspeak === 'true') === Boolean(c.speakReplies)));
+    });
+    $('#btnMicPick').textContent = c.microphone ? `Mic: ${c.microphone.slice(0, 22)}` : 'Mic: System Default';
+    if (qtBarBridge && typeof qtBarBridge.setHoldMode === 'function') {
+      try { qtBarBridge.setHoldMode(c.listeningMode === 'hold'); } catch (_) {}
+    }
+    micBtn.setAttribute('data-wake', String(Boolean(c.wakeWord)));
+  }
+
+  /**
+   * Single unified request entry point (source: 'typed' | 'voice').
+   */
+  async function handleRequest(text, source = 'typed', meta = {}) {
+    const cleanSource = source === 'voice' ? 'voice' : 'typed';
+    const raw = String(text || '').trim();
+    if (!raw) return { status: 'empty' };
+
+    const low = raw.toLowerCase().replace(/[.!?,;:'"]+$/g, '').trim();
+    clearAsk();
+    optsEl.hidden = true;
+    suppressCompactExpandUntilSpeech = false;
+
+    if (low === 'stop' || low === 'stop what you are doing' || low === 'abort') {
+      listening = false;
+      micBtn.classList.remove('on');
+      micBtn.setAttribute('aria-pressed', 'false');
+      if (voiceClient) await voiceClient.stop('stop_command').catch(() => {});
+      if (window.AdeetAgentBridge) await window.AdeetAgentBridge.clear().catch(() => {});
+      fetch('/api/computer-use/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Adeet-Client': 'desktop-bar' } }).catch(() => {});
+      fetch('/api/voice/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Adeet-Client': 'desktop-bar' } }).catch(() => {});
+      show('Stopped.', 'Ready');
+      return { status: 'stopped', stopped: true };
+    }
+
+    if (low === 'hide' || low === 'close') {
+      if (window.AdeetAgentBridge) await window.AdeetAgentBridge.clear().catch(() => {});
+      closePanel();
+      if (qtBarBridge && typeof qtBarBridge.hideBar === 'function') {
+        try { qtBarBridge.hideBar(); } catch (_) {}
+      }
+      return { status: 'closed', closed: true };
+    }
+
+    // Safety invariant: Auto-run NEVER removes approval for send / buy / delete / pay / move / record.
+    if (!meta.confirmed && (RISKY_RE.test(low) || S.ask === 'every')) {
+      ask(
+        `Allow "${raw}"?`,
+        RISKY_RE.test(low)
+          ? 'This sends, buys, deletes, pays, moves, or records. Say "allow" or click Allow to proceed.'
+          : 'Confirm before Adeet executes this action.',
+        () => handleRequest(raw, cleanSource, { ...meta, confirmed: true }),
+        { raw, source: cleanSource }
+      );
+      if (voiceClient) {
+        await voiceClient.finishTask({ requiresConfirmation: true, fromVoice: cleanSource === 'voice' }).catch(() => {});
+      }
+      return { status: 'requires_confirmation', requiresConfirmation: true };
+    }
+
+    if (S.highlight && /^(?:click|open|launch|press|type)\b/i.test(low)) {
+      const msg = `Highlight only is on: pointed at "${raw}" without clicking.`;
+      show(msg, 'Ready');
+      if (voiceClient) await voiceClient.finishTask({ fromVoice: cleanSource === 'voice' }).catch(() => {});
+      return { status: 'preview', message: msg };
+    }
+
+    show(`Working on "${raw}"…`, 'Working');
+    if (cursorCtrl) cursorCtrl.setState('working', 'Adeet').catch(() => {});
+
+    try {
+      const vCfg = voiceClient && voiceClient.machine ? voiceClient.machine.config : {};
+      const queryText = meta.followUpOf ? `${raw} (follow-up to: ${meta.followUpOf})` : raw;
+
+      // Commands / Computer-Use / Natural Voice Command endpoint
+      const cuRes = await fetch('/api/voice/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Adeet-Client': 'desktop-bar' },
+        body: JSON.stringify({
+          text: queryText,
+          source: cleanSource,
+          confirmed: Boolean(meta.confirmed),
+          speak_reply: Boolean(vCfg.speakReplies),
+        }),
+      });
+
+      let data = {};
+      try { data = await cuRes.json(); } catch (_) {}
+
+      if (cuRes.status === 401) {
+        show('Please sign in inside the main Adeet AI window first.', 'Ready');
+        return { status: 'unauthorized' };
+      }
+
+      const inner = data.result || data;
+      if (inner.requires_confirmation) {
+        ask(
+          `Allow "${raw}"?`,
+          inner.message || data.message || 'Confirmation required before continuing.',
+          () => handleRequest(raw, cleanSource, { ...meta, confirmed: true })
+        );
+        if (voiceClient) await voiceClient.finishTask({ requiresConfirmation: true, fromVoice: cleanSource === 'voice' }).catch(() => {});
+        return { status: 'requires_confirmation', requiresConfirmation: true };
+      }
+
+      const msgText = data.message || inner.message || inner.reply || inner.error || `Completed: "${raw}"`;
+      const stLabel = inner.status === 'paused' ? 'Paused' : (inner.action === 'draw_mode' ? 'Drawing' : 'Ready');
+      show(msgText, stLabel);
+      if (cursorCtrl) cursorCtrl.setState('idle', 'Adeet').catch(() => {});
+      if (voiceClient) {
+        await voiceClient.finishTask({ fromVoice: cleanSource === 'voice' }).catch(() => {});
+      }
+      return { status: inner.status || 'success', message: msgText };
+    } catch (err) {
+      if (cursorCtrl) cursorCtrl.setState('idle', 'Adeet').catch(() => {});
+      show('Could not reach Adeet backend — type below or try again.', 'Ready');
+      if (voiceClient) await voiceClient.finishTask({ fromVoice: cleanSource === 'voice' }).catch(() => {});
+      return { status: 'error', error: String(err) };
+    }
+  }
+  window.handleRequest = handleRequest;
+
+  async function refreshBarMetadata() {
+    try {
+      if (qtBarBridge && typeof qtBarBridge.getBarMeta === 'function') {
+        try {
+          const metaStr = await new Promise((resolve) => qtBarBridge.getBarMeta(resolve));
+          const meta = JSON.parse(metaStr || '{}');
+          if (meta.active_model_label) {
+            activeModelLabel = meta.active_model_label;
+            updateFooterModel();
+          }
+          if (typeof meta.cursor_visible === 'boolean') {
+            S.cursor = meta.cursor_visible;
+            const cBtn = document.querySelector('[data-flag="cursor"]');
+            if (cBtn) cBtn.setAttribute('aria-pressed', String(S.cursor));
+          }
+        } catch (_) {}
+      }
+
+      const [cfgRes, hfRes] = await Promise.all([
+        fetch('/api/settings', { headers: { 'X-Adeet-Client': 'desktop-bar' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/voice/handsfree/status', { headers: { 'X-Adeet-Client': 'desktop-bar' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+
+      if (cfgRes) {
+        if (cfgRes.active_model_label) {
+          activeModelLabel = cfgRes.active_model_label;
+          updateFooterModel();
+        }
+        if (cfgRes.bar_theme && !localStorage.getItem('adeet_bar_theme_pref')) {
+          applyTheme(cfgRes.bar_theme, false);
+        }
+        if (voiceClient && voiceClient.machine) {
+          voiceClient.machine.updateConfig({
+            listeningMode: cfgRes.voice_listening_mode || 'tap',
+            autoRun: cfgRes.voice_auto_run !== false,
+            silenceDelayMs: cfgRes.voice_silence_delay_ms || 900,
+            followUpSec: cfgRes.voice_followup_sec !== undefined ? cfgRes.voice_followup_sec : 8,
+            wakeWord: Boolean(cfgRes.voice_wake_word),
+            microphone: cfgRes.voice_microphone || '',
+            language: cfgRes.voice_language || 'auto',
+            speakReplies: Boolean(cfgRes.voice_speak_replies),
+          });
+          syncVoiceChips();
+        }
+      }
+      if (hfRes && Array.isArray(hfRes.microphones)) {
+        availableMics = hfRes.microphones;
+      }
+    } catch (_) {}
+  }
+
+  function toggleSettings() {
+    if (!panel.hidden && !optsEl.hidden) {
+      return closePanel();
+    }
+    clearAsk();
+    show('Settings', 'Ready');
+    optsEl.hidden = false;
+    refreshBarMetadata();
+    sync();
+  }
+
+  // Bind exact adeet-overlay-v4.html + Phase 7 interactions
+  applyTheme(currentThemePref, false);
+  updateFooterModel();
+  document.querySelectorAll('[data-mode]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    b.onclick = () => {
+      mode = b.dataset.mode;
+      try { localStorage.setItem('adeet_bar_mode', mode); } catch (_) {}
+      document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      updateFooterModel();
+    };
+  });
+
+  q.addEventListener('keydown', (e) => {
+    suppressCompactExpandUntilSpeech = false;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      const v = q.value.trim();
+      if (!v) return;
+      if (voiceClient && voiceClient.machine && voiceClient.machine.confirmPendingText) {
+        voiceClient.machine.confirmPendingText = '';
+      }
+      q.value = '';
+      handleRequest(v, 'typed');
+    } else if (e.key.length === 1) {
+      sync();
+    }
+  });
+  q.addEventListener('focus', () => {
+    if (!suppressCompactExpandUntilSpeech) sync();
+  });
+  q.addEventListener('input', () => {
+    suppressCompactExpandUntilSpeech = false;
+    sync();
+  });
+  function maybeCollapseIdleOnBlur() {
+    if (hoveringBar || pointerDownInBar || bar.contains(document.activeElement)) return;
+    const vSt = voiceClient && voiceClient.machine ? voiceClient.machine.state : 'idle';
+    if (vSt === 'idle' && panel.hidden && !q.value) {
+      suppressCompactExpandUntilSpeech = false;
+      sync(false);
+    }
+  }
+  bar.addEventListener('mouseenter', () => { hoveringBar = true; });
+  bar.addEventListener('mouseleave', () => {
+    hoveringBar = false;
+    setTimeout(maybeCollapseIdleOnBlur, 220);
+  });
+  q.addEventListener('blur', () => setTimeout(maybeCollapseIdleOnBlur, 260));
+
+  // Prevent clicking action buttons from blurring #q and shrinking the bar before mouseup
+  document.querySelectorAll('.top button').forEach((btn) => {
+    btn.addEventListener('mousedown', (e) => {
+      pointerDownInBar = true;
+      e.preventDefault();
+    });
+  });
+  bar.addEventListener('mousedown', () => { pointerDownInBar = true; });
+  window.addEventListener('mouseup', () => {
+    setTimeout(() => { pointerDownInBar = false; }, 220);
+  });
+
+  $('#stop').onclick = () => handleRequest('stop', 'typed');
+  $('#close').onclick = closePanel;
+  $('#allow').onclick = () => {
+    const fn = pending;
+    clearAsk();
+    if (fn) fn();
+  };
+  $('#deny').onclick = () => {
+    clearAsk();
+    show('Cancelled.', 'Ready');
+  };
+  $('#opt').onclick = toggleSettings;
+  $('#mark').onclick = toggleSettings;
+
+  micBtn.onclick = async () => {
+    if (!voiceClient) return;
+    if (listening) {
+      if (voiceClient.machine) voiceClient.machine.setApprovalOpen(false);
+      voiceClient.stop('mic_toggle_off').catch(() => {});
+      closePanel({ skipStop: true });
+    } else {
+      clearAsk();
+      optsEl.hidden = true;
+      suppressCompactExpandUntilSpeech = false;
+      const res = await voiceClient.start({ expandImmediately: true }).catch((err) => ({ status: 'error', error: String(err && err.message || err || 'Microphone failed') }));
+      if (res && res.status === 'error') {
+        const errTxt = res.error || res.message || 'Microphone failed';
+        show(`${errTxt} — you can type your request above.`, 'Ready');
+      } else {
+        setMicWaveformLevel(0.18);
+      }
+    }
+  };
+
+  document.querySelectorAll('[data-ask]').forEach((b) => {
+    b.onclick = () => {
+      S.ask = b.dataset.ask;
+      document.querySelectorAll('[data-ask]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      saveBarPrefs({ bar_ask_before_acting: S.ask });
+    };
+  });
+
+  document.querySelectorAll('[data-flag]').forEach((b) => {
+    b.onclick = () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      S[b.dataset.flag] = on;
+      if (b.dataset.flag === 'cursor') {
+        try { localStorage.setItem('adeet_show_ai_cursor', String(on)); } catch (_) {}
+        if (cursorCtrl) cursorCtrl.setVisible(on).catch(() => {});
+        else if (window.AdeetAgentBridge) window.AdeetAgentBridge.send('agent:cursor-state', { visible: on }).catch(() => {});
+      } else if (b.dataset.flag === 'highlight') {
+        saveBarPrefs({ bar_highlight_only: on });
+      }
+    };
+  });
+
+  document.querySelectorAll('.opts [data-cmd]').forEach((b) => {
+    b.onclick = () => handleRequest(b.dataset.cmd, 'typed');
+  });
+
+  $('#theme').onclick = () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+  };
+
+  // Phase 7 Voice Settings handlers
+  document.querySelectorAll('[data-vlisten]').forEach((b) => {
+    b.onclick = async () => {
+      const m = b.dataset.vlisten;
+      if (voiceClient && voiceClient.machine) {
+        voiceClient.machine.updateConfig({ listeningMode: m, wakeWord: m === 'wake' });
+      }
+      syncVoiceChips();
+      saveBarPrefs({ voice_listening_mode: m, voice_wake_word: m === 'wake' });
+      if (m === 'wake' && voiceClient) {
+        await voiceClient.start({ wakeOnly: true, mode: 'wake' });
+      } else if (voiceClient && voiceClient.machine && voiceClient.machine.state === 'idle') {
+        await voiceClient.stop('mode_changed').catch(() => {});
+      }
+    };
+  });
+  document.querySelectorAll('[data-vautorun]').forEach((b) => {
+    b.onclick = () => {
+      const on = b.dataset.vautorun === 'true';
+      if (voiceClient && voiceClient.machine) voiceClient.machine.updateConfig({ autoRun: on });
+      syncVoiceChips();
+      saveBarPrefs({ voice_auto_run: on });
+    };
+  });
+  document.querySelectorAll('[data-vsilence]').forEach((b) => {
+    b.onclick = () => {
+      const ms = Number(b.dataset.vsilence) || 900;
+      if (voiceClient && voiceClient.machine) voiceClient.machine.updateConfig({ silenceDelayMs: ms });
+      syncVoiceChips();
+      saveBarPrefs({ voice_silence_delay_ms: ms });
+    };
+  });
+  document.querySelectorAll('[data-vfollowup]').forEach((b) => {
+    b.onclick = () => {
+      const sec = Number(b.dataset.vfollowup);
+      if (voiceClient && voiceClient.machine) voiceClient.machine.updateConfig({ followUpSec: sec });
+      syncVoiceChips();
+      saveBarPrefs({ voice_followup_sec: sec });
+    };
+  });
+  document.querySelectorAll('[data-vlang]').forEach((b) => {
+    b.onclick = () => {
+      const lang = b.dataset.vlang;
+      if (voiceClient && voiceClient.machine) voiceClient.machine.updateConfig({ language: lang });
+      syncVoiceChips();
+      saveBarPrefs({ voice_language: lang });
+    };
+  });
+  document.querySelectorAll('[data-vspeak]').forEach((b) => {
+    b.onclick = () => {
+      const sp = b.dataset.vspeak === 'true';
+      if (voiceClient && voiceClient.machine) voiceClient.machine.updateConfig({ speakReplies: sp });
+      syncVoiceChips();
+      saveBarPrefs({ voice_speak_replies: sp });
+    };
+  });
+  $('#btnMicPick').onclick = async () => {
+    await refreshBarMetadata();
+    const cur = (voiceClient && voiceClient.machine ? voiceClient.machine.config.microphone : '') || '';
+    const choices = [''].concat((availableMics || []).map((m) => m.name));
+    const idx = choices.indexOf(cur);
+    const next = choices[(idx + 1) % Math.max(1, choices.length)] || '';
+    if (voiceClient && voiceClient.machine) voiceClient.machine.updateConfig({ microphone: next });
+    syncVoiceChips();
+    saveBarPrefs({ voice_microphone: next });
+  };
+
+  function handleEscapeKey() {
+    if (!panel.hidden && $('#msg').textContent !== 'Stopped.') {
+      handleRequest('stop', 'typed');
+      return 'stopped';
+    }
+    if (!panel.hidden || (document.activeElement === q && !bar.classList.contains('compact'))) {
+      closePanel();
+      return 'collapsed';
+    }
+    return 'hide_bar';
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (qtBarBridge) return; // Handled cleanly once by host _on_escape
+      handleEscapeKey();
+    }
+    if (e.ctrlKey && e.code === 'Space') {
+      e.preventDefault();
+      q.focus();
+      sync();
+    }
+  });
+
+  // Frameless dragging via .top padding/empty space without blocking interactive buttons/input
+  let dragStart = null;
+  $('#topDrag').addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest('button, input, label')) return;
+    dragStart = { sx: e.screenX, sy: e.screenY };
+    if (qtBarBridge && typeof qtBarBridge.beginDrag === 'function') {
+      try { qtBarBridge.beginDrag(Math.round(e.screenX), Math.round(e.screenY)); } catch (_) {}
+    }
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragStart) return;
+    if ((e.buttons & 1) === 0) {
+      dragStart = null;
+      return;
+    }
+    if (qtBarBridge && typeof qtBarBridge.dragTo === 'function') {
+      try { qtBarBridge.dragTo(Math.round(e.screenX), Math.round(e.screenY)); } catch (_) {}
+    }
+  });
+  window.addEventListener('mouseup', () => { dragStart = null; });
+
+  function initQtChannel() {
+    if (qtBarBridge) return true;
+    if (typeof window.QWebChannel === 'function' && window.qt && window.qt.webChannelTransport) {
+      new window.QWebChannel(window.qt.webChannelTransport, (channel) => {
+        qtBarBridge = channel.objects && channel.objects.adeetBridge ? channel.objects.adeetBridge : null;
+        if (window.AdeetAgentBridge) window.AdeetAgentBridge._qtBridge = qtBarBridge;
+        if (voiceClient) voiceClient.setQtBridge(qtBarBridge);
+        refreshBarMetadata();
+        scheduleResize(true);
+      });
+      return true;
+    }
+    return false;
+  }
+  if (!initQtChannel()) {
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries += 1;
+      if (initQtChannel() || tries >= 25) clearInterval(iv);
+    }, 40);
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => notifyNativeSize(false)).observe(bar);
+  }
+
+  window.__ADEET_BAR__ = {
+    getState: () => ({
+      compact: bar.classList.contains('compact'),
+      panelOpen: !panel.hidden,
+      optsOpen: !optsEl.hidden && !panel.hidden,
+      askOpen: !askEl.hidden && !panel.hidden,
+      mode,
+      msg: $('#msg').textContent,
+      status: $('#st').textContent,
+      modelText: $('#model').textContent,
+      theme: root.dataset.theme,
+      listening,
+      voice: voiceClient && voiceClient.machine ? voiceClient.machine.getSnapshot() : null,
+    }),
+    handleEscapeKey,
+    onShowFromHost: (startTapVoice) => {
+      manualWidthLocked = false;
+      refreshBarMetadata();
+      const vCfg = voiceClient && voiceClient.machine ? voiceClient.machine.config : { listeningMode: 'tap' };
+      if (startTapVoice && vCfg.listeningMode === 'tap' && voiceClient && !listening) {
+        clearAsk();
+        optsEl.hidden = true;
+        suppressCompactExpandUntilSpeech = false;
+        q.focus();
+        voiceClient.start({ mode: 'tap', expandImmediately: true }).then((res) => {
+          if (res && res.status === 'error') {
+            show(`${res.error || res.message || 'Microphone failed'} — you can type your request above.`, 'Ready');
+          } else {
+            setMicWaveformLevel(0.18);
+          }
+        }).catch(() => {});
+      } else {
+        suppressCompactExpandUntilSpeech = false;
+        q.focus();
+        sync();
+      }
+    },
+    onHoldStart: () => {
+      if (!voiceClient) return;
+      suppressCompactExpandUntilSpeech = true;
+      voiceClient.start({ mode: 'hold', expandImmediately: false }).catch(() => {});
+    },
+    onHoldRelease: () => {
+      if (!voiceClient) return;
+      // Backend will finalize speech on release / silence
+      voiceClient.dispatchChannel('voice:stop', { reason: 'hold_released' }).catch(() => {});
+    },
+    onHostHidden: () => {
+      const vCfg = voiceClient && voiceClient.machine ? voiceClient.machine.config : {};
+      if (!vCfg.wakeWord) {
+        closePanel();
+      } else if (voiceClient && voiceClient.machine && voiceClient.machine.state !== 'idle') {
+        voiceClient.stop('bar_hidden').catch(() => {});
+      }
+    },
+    applyTheme,
+    refreshBarMetadata,
+    openApproval: ask,
+    closePanel,
+  };
+
+  sync();
+  refreshBarMetadata();
+  setInterval(refreshBarMetadata, 5000);
+})();
+</script>
+</body>
+</html>

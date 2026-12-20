@@ -10,8 +10,25 @@
 [functions]
   included_files = ["netlify/lib/**"]
 
+[functions."dots-worker"]
+  schedule = "*/15 * * * *"
+
 # Redirect API requests to Netlify serverless functions
 # NOTE: /api/releases/download/* routes to download guard function (checks asset availability)
+[[redirects]]
+  from = "/api/dots/*"
+  to = "/.netlify/functions/dots/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/dots"
+  to = "/.netlify/functions/dots"
+  status = 200
+
+[[redirects]]
+  from = "/api/computer-use/*"
+  to = "/.netlify/functions/computer-use/:splat"
+  status = 200
 [[redirects]]
   from = "/api/releases/download/*"
   to = "/.netlify/functions/download/:splat"

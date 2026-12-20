@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Adeet AI</string>
+    <string name="accessibility_service_description">Allows Adeet AI to tap buttons, scroll screens, enter non-sensitive text, and read permitted visible UI elements during user-approved automation tasks. Pauses automatically on lock screens, passwords, OTPs, and biometric prompts.</string>
+</resources>
