@@ -1,5 +1,44 @@
 import Foundation
 
+public enum AdeetPlatformKind: String, Codable, Sendable {
+    case macOS
+    case iOS
+}
+
+public enum AdeetPlatformIdentity {
+    #if os(macOS)
+    public static let currentPlatform: AdeetPlatformKind = .macOS
+    public static let bundleIdentifier: String = "com.adeet.ai.macos"
+    public static let defaultVaultService: String = "com.adeet.ai.macos.apikeys"
+    public static let defaultStorageFolder: String = "AdeetAI-macOS"
+    public static let supportsDesktopControl: Bool = true
+    #else
+    public static let currentPlatform: AdeetPlatformKind = .iOS
+    public static let bundleIdentifier: String = "com.adeet.ai.ios"
+    public static let defaultVaultService: String = "com.adeet.ai.ios.apikeys"
+    public static let defaultStorageFolder: String = "AdeetAI-iOS"
+    public static let supportsDesktopControl: Bool = false
+    #endif
+}
+
+public struct AuthenticatedAccount: Codable, Sendable, Equatable {
+    public let userId: String
+    public let displayName: String
+    public let isSignedIn: Bool
+
+    public init(userId: String, displayName: String, isSignedIn: Bool = true) {
+        self.userId = userId
+        self.displayName = displayName
+        self.isSignedIn = isSignedIn
+    }
+
+    public static let defaultLocal = AuthenticatedAccount(
+        userId: "local-owner",
+        displayName: "Local Account",
+        isSignedIn: true
+    )
+}
+
 public enum AIProviderKind: String, CaseIterable, Codable, Sendable {
     case gemini
     case groq

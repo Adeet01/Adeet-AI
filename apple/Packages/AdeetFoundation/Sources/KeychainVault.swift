@@ -93,7 +93,7 @@ public enum APIKeyMasker {
 public actor AppleKeychainVault: KeyVaultStore {
     private let service: String
 
-    public init(service: String = "com.adeet.ai.apikeys") {
+    public init(service: String = AdeetPlatformIdentity.defaultVaultService) {
         self.service = service
     }
 

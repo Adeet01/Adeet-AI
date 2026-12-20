@@ -35,6 +35,7 @@ struct iOSContentView: View {
                             Button {
                                 session.selectedDot = nil
                                 session.selectedMode = mode
+                                Task { await session.savePreferences() }
                             } label: {
                                 HStack {
                                     Text(mode.rawValue)
@@ -44,14 +45,20 @@ struct iOSContentView: View {
                                     }
                                 }
                             }
+                            .accessibilityIdentifier("ios-mode-\(mode.rawValue)")
                         }
                     }
                     Section("Personal Agents (Dots)") {
                         ForEach(AdeetDot.defaultDots) { dot in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(dot.name).font(.headline)
-                                Text(dot.role).font(.subheadline).foregroundStyle(.secondary)
+                            Button {
+                                session.selectedDot = dot
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(dot.name).font(.headline)
+                                    Text(dot.role).font(.subheadline).foregroundStyle(.secondary)
+                                }
                             }
+                            .accessibilityIdentifier("ios-dot-\(dot.name)")
                         }
                     }
                 }
@@ -76,6 +83,25 @@ struct iOSChatView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                HStack {
+                    Text(session.lastProviderStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("ios-provider-status")
+                    Spacer()
+                    if session.isSpeaking {
+                        Button("Stop Voice") {
+                            session.stopSpeaking()
+                        }
+                        .font(.caption)
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Stop voice playback")
+                        .accessibilityIdentifier("ios-stop-voice-btn")
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 6)
+
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         if session.messages.isEmpty {
@@ -85,6 +111,7 @@ struct iOSChatView: View {
                                 description: Text("Standalone iPhone assistant using your own Keychain keys (Gemini → Groq → OpenAI).")
                             )
                             .padding(.top, 40)
+                            .accessibilityIdentifier("ios-empty-state")
                         }
                         ForEach(session.messages) { msg in
                             HStack {
@@ -104,10 +131,24 @@ struct iOSChatView: View {
                             }
                         }
                         if let err = session.lastError {
-                            Text(err)
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.red)
+                                    .accessibilityHidden(true)
+                                Text(err)
+                                    .font(.footnote)
+                                    .foregroundStyle(.red)
+                                    .accessibilityIdentifier("ios-error-banner")
+                                Spacer()
+                                Button("Dismiss") {
+                                    session.clearError()
+                                }
                                 .font(.footnote)
-                                .foregroundStyle(.red)
-                                .padding()
+                                .accessibilityLabel("Dismiss error")
+                            }
+                            .padding()
+                            .background(Color.red.opacity(0.08))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
                     }
                     .padding()
@@ -119,6 +160,8 @@ struct iOSChatView: View {
                     TextField("Message Adeet…", text: $prompt, axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Message Adeet")
+                        .accessibilityIdentifier("ios-chat-input")
 
                     Button {
                         let text = prompt
@@ -128,6 +171,8 @@ struct iOSChatView: View {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.title2)
                     }
+                    .accessibilityLabel("Send message")
+                    .accessibilityIdentifier("ios-send-btn")
                     .disabled(session.isGenerating || prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding()
@@ -142,41 +187,118 @@ struct iOSSettingsView: View {
     @State private var geminiKey = ""
     @State private var groqKey = ""
     @State private var openaiKey = ""
+    @State private var accountInput = ""
     @State private var notice = ""
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("AI Provider Priority") {
+                Section("Account Isolation") {
+                    Text("Active: \(session.account.displayName)")
+                        .font(.subheadline)
+                        .accessibilityIdentifier("ios-active-account")
+                    HStack {
+                        TextField("Switch User ID", text: $accountInput)
+                            .accessibilityIdentifier("ios-switch-user-input")
+                        Button("Switch") {
+                            let uid = accountInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !uid.isEmpty else { return }
+                            accountInput = ""
+                            Task {
+                                await session.signIn(userId: uid, displayName: uid)
+                                notice = "Switched to isolated account \(uid)."
+                            }
+                        }
+                        .accessibilityIdentifier("ios-switch-user-btn")
+                    }
+                    if session.account.isSignedIn {
+                        Button("Sign Out", role: .destructive) {
+                            session.signOut()
+                            notice = "Signed out of active account."
+                        }
+                        .accessibilityIdentifier("ios-signout-btn")
+                    }
+                }
+
+                Section("AI Provider Priority & Voice") {
                     Picker("Preference", selection: $session.providerConfig.preference) {
                         Text("Auto (Gemini → Groq → OpenAI)").tag(ProviderPreference.auto)
                         Text("Google Gemini").tag(ProviderPreference.gemini)
                         Text("Groq").tag(ProviderPreference.groq)
                         Text("OpenAI").tag(ProviderPreference.openai)
                     }
+                    .accessibilityIdentifier("ios-provider-picker")
+                    .onChange(of: session.providerConfig.preference) { _, _ in
+                        Task { await session.savePreferences() }
+                    }
+
                     Toggle("Voice Output", isOn: $session.voiceOutputEnabled)
+                        .accessibilityIdentifier("ios-voice-toggle")
+                        .onChange(of: session.voiceOutputEnabled) { _, _ in
+                            Task { await session.savePreferences() }
+                        }
+
+                    HStack {
+                        Text("Mic: \(session.voicePermissions.microphone.displayLabel)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Check Voice Permissions") {
+                            Task { _ = await session.requestVoiceAccess() }
+                        }
+                        .font(.caption)
+                        .accessibilityIdentifier("ios-voice-perm-btn")
+                    }
                 }
 
                 Section("iPhone Keychain API Keys") {
                     SecureField("Gemini Key (AIza...)", text: $geminiKey)
-                    Button("Save Gemini Key") {
-                        Task {
-                            if await session.saveAPIKey(geminiKey, for: .gemini) {
-                                geminiKey = ""
-                                notice = "Gemini key saved securely to Keychain."
+                        .accessibilityIdentifier("ios-gemini-key-field")
+                    HStack {
+                        Button("Save Gemini Key") {
+                            Task {
+                                notice = ""
+                                if await session.saveAPIKey(geminiKey, for: .gemini) {
+                                    geminiKey = ""
+                                    notice = "Gemini key saved securely to Keychain."
+                                }
                             }
                         }
+                        .accessibilityIdentifier("ios-save-gemini-btn")
+                        Spacer()
+                        Button("Remove", role: .destructive) {
+                            Task {
+                                await session.removeAPIKey(for: .gemini)
+                                notice = "Gemini key removed."
+                            }
+                        }
+                        .accessibilityIdentifier("ios-remove-gemini-btn")
                     }
                     if let masked = session.keySummary?.maskedKeys[.gemini], !masked.isEmpty {
-                        Text("Configured: \(masked)").font(.caption).foregroundStyle(.secondary)
+                        Text("Configured: \(masked)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("ios-gemini-status")
                     }
 
                     SecureField("Groq Key (gsk_...)", text: $groqKey)
-                    Button("Save Groq Key") {
-                        Task {
-                            if await session.saveAPIKey(groqKey, for: .groq) {
-                                groqKey = ""
-                                notice = "Groq key saved securely to Keychain."
+                        .accessibilityIdentifier("ios-groq-key-field")
+                    HStack {
+                        Button("Save Groq Key") {
+                            Task {
+                                notice = ""
+                                if await session.saveAPIKey(groqKey, for: .groq) {
+                                    groqKey = ""
+                                    notice = "Groq key saved securely to Keychain."
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("ios-save-groq-btn")
+                        Spacer()
+                        Button("Remove", role: .destructive) {
+                            Task {
+                                await session.removeAPIKey(for: .groq)
+                                notice = "Groq key removed."
                             }
                         }
                     }
@@ -185,11 +307,23 @@ struct iOSSettingsView: View {
                     }
 
                     SecureField("OpenAI Key (sk-...)", text: $openaiKey)
-                    Button("Save OpenAI Key") {
-                        Task {
-                            if await session.saveAPIKey(openaiKey, for: .openai) {
-                                openaiKey = ""
-                                notice = "OpenAI key saved securely to Keychain."
+                        .accessibilityIdentifier("ios-openai-key-field")
+                    HStack {
+                        Button("Save OpenAI Key") {
+                            Task {
+                                notice = ""
+                                if await session.saveAPIKey(openaiKey, for: .openai) {
+                                    openaiKey = ""
+                                    notice = "OpenAI key saved securely to Keychain."
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("ios-save-openai-btn")
+                        Spacer()
+                        Button("Remove", role: .destructive) {
+                            Task {
+                                await session.removeAPIKey(for: .openai)
+                                notice = "OpenAI key removed."
                             }
                         }
                     }
@@ -199,10 +333,18 @@ struct iOSSettingsView: View {
                 }
 
                 if !notice.isEmpty {
-                    Section { Text(notice).foregroundStyle(.green) }
+                    Section {
+                        Text(notice)
+                            .foregroundStyle(.green)
+                            .accessibilityIdentifier("ios-settings-notice")
+                    }
                 }
                 if let err = session.lastError {
-                    Section { Text(err).foregroundStyle(.red) }
+                    Section {
+                        Text(err)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("ios-settings-error")
+                    }
                 }
             }
             .navigationTitle("Settings")

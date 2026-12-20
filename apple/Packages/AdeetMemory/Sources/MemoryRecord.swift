@@ -1,4 +1,5 @@
 import Foundation
+import AdeetFoundation
 
 public struct MemoryItem: Identifiable, Codable, Sendable, Equatable {
     public let id: UUID
@@ -66,5 +67,24 @@ public struct StoredMessage: Identifiable, Codable, Sendable, Equatable {
         self.content = content
         self.provider = provider
         self.timestamp = timestamp
+    }
+}
+
+public struct UserRuntimePreferences: Codable, Sendable, Equatable {
+    public var selectedModeRaw: String
+    public var providerPreference: ProviderPreference
+    public var voiceOutputEnabled: Bool
+    public var desktopControlEnabled: Bool
+
+    public init(
+        selectedModeRaw: String = "Adeet AI Mode",
+        providerPreference: ProviderPreference = .auto,
+        voiceOutputEnabled: Bool = false,
+        desktopControlEnabled: Bool = false
+    ) {
+        self.selectedModeRaw = selectedModeRaw
+        self.providerPreference = providerPreference
+        self.voiceOutputEnabled = voiceOutputEnabled
+        self.desktopControlEnabled = desktopControlEnabled
     }
 }

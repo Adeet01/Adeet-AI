@@ -19,7 +19,7 @@ struct AdeetMacApp: App {
 
         Settings {
             MacSettingsView(session: session)
-                .frame(width: 520, height: 420)
+                .frame(width: 560, height: 500)
         }
 
         MenuBarExtra("Adeet AI", systemImage: "sparkles") {
@@ -34,7 +34,6 @@ struct AdeetMacApp: App {
 struct MacContentView: View {
     @ObservedObject var session: AdeetAssistantSession
     @State private var draft = ""
-    @State private var desktopControlEnabled = false
 
     var body: some View {
         NavigationSplitView {
@@ -44,6 +43,7 @@ struct MacContentView: View {
                         Button {
                             session.selectedDot = nil
                             session.selectedMode = mode
+                            Task { await session.savePreferences() }
                         } label: {
                             HStack {
                                 Text(mode.rawValue)
@@ -54,6 +54,7 @@ struct MacContentView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("mac-mode-\(mode.rawValue)")
                     }
                 }
                 Section("Adeet Dots") {
@@ -67,6 +68,7 @@ struct MacContentView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("mac-dot-\(dot.name)")
                     }
                 }
             }
@@ -76,13 +78,27 @@ struct MacContentView: View {
                 HStack {
                     Text(session.selectedDot?.name ?? session.selectedMode.rawValue)
                         .font(.headline)
+                        .accessibilityIdentifier("mac-active-mode-title")
                     Spacer()
                     Text(session.lastProviderStatus)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Toggle("Desktop Control", isOn: $desktopControlEnabled)
+                        .accessibilityIdentifier("mac-provider-status")
+                    if session.isSpeaking {
+                        Button("Stop Voice") {
+                            session.stopSpeaking()
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Stop speaking")
+                        .accessibilityIdentifier("mac-stop-voice-btn")
+                    }
+                    Toggle("Desktop Control", isOn: $session.desktopControlEnabled)
                         .toggleStyle(.switch)
-                        .labelsHidden()
+                        .accessibilityLabel("Desktop Control opt-in")
+                        .accessibilityIdentifier("mac-desktop-control-toggle")
+                        .onChange(of: session.desktopControlEnabled) { _, _ in
+                            Task { await session.savePreferences() }
+                        }
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
@@ -91,6 +107,14 @@ struct MacContentView: View {
 
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
+                        if session.messages.isEmpty {
+                            ContentUnavailableView(
+                                "Adeet AI",
+                                systemImage: "sparkles",
+                                description: Text("Standalone macOS assistant using your Keychain keys (Gemini → Groq → OpenAI).")
+                            )
+                            .padding(.top, 48)
+                        }
                         ForEach(session.messages) { msg in
                             HStack {
                                 if msg.role == .user { Spacer() }
@@ -110,13 +134,25 @@ struct MacContentView: View {
                             }
                         }
                         if let err = session.lastError {
-                            Text(err)
-                                .font(.callout)
-                                .foregroundStyle(.red)
-                                .padding(10)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color.red.opacity(0.08))
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.red)
+                                    .accessibilityHidden(true)
+                                Text(err)
+                                    .font(.callout)
+                                    .foregroundStyle(.red)
+                                    .accessibilityIdentifier("mac-error-banner")
+                                Spacer()
+                                Button("Dismiss") {
+                                    session.clearError()
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Dismiss error")
+                            }
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.red.opacity(0.08))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
                     .padding()
@@ -128,6 +164,8 @@ struct MacContentView: View {
                     TextField("Ask Adeet anything…", text: $draft, axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Message input")
+                        .accessibilityIdentifier("mac-chat-input")
                         .onSubmit {
                             let text = draft
                             draft = ""
@@ -140,6 +178,8 @@ struct MacContentView: View {
                         Task { await session.sendMessage(text) }
                     }
                     .buttonStyle(.borderedProminent)
+                    .accessibilityLabel("Send message")
+                    .accessibilityIdentifier("mac-send-btn")
                     .disabled(session.isGenerating || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding()
@@ -161,6 +201,8 @@ struct MacFloatingBarView: View {
             }
             TextField("Ask Adeet…", text: $quickPrompt)
                 .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("Quick bar prompt")
+                .accessibilityIdentifier("mac-quickbar-input")
                 .onSubmit {
                     let q = quickPrompt
                     quickPrompt = ""
@@ -183,58 +225,129 @@ struct MacSettingsView: View {
     @State private var geminiInput = ""
     @State private var groqInput = ""
     @State private var openaiInput = ""
+    @State private var accountInput = ""
     @State private var statusMessage = ""
 
     var body: some View {
         Form {
-            Section("Standalone Provider Order") {
+            Section("Local Account Isolation") {
+                HStack {
+                    Text("Active User: \(session.account.displayName) (\(session.account.userId.nonEmpty ?? "signed out"))")
+                        .font(.caption)
+                    Spacer()
+                    if session.account.isSignedIn {
+                        Button("Sign Out") {
+                            session.signOut()
+                            statusMessage = "Signed out of local session."
+                        }
+                        .accessibilityIdentifier("mac-signout-btn")
+                    }
+                }
+                HStack {
+                    TextField("Switch User ID", text: $accountInput)
+                        .accessibilityIdentifier("mac-switch-user-input")
+                    Button("Switch") {
+                        let uid = accountInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !uid.isEmpty else { return }
+                        accountInput = ""
+                        Task {
+                            await session.signIn(userId: uid, displayName: uid)
+                            statusMessage = "Switched isolated account to \(uid)."
+                        }
+                    }
+                    .accessibilityIdentifier("mac-switch-user-btn")
+                }
+            }
+
+            Section("Standalone Provider Order & Voice") {
                 Picker("Primary Order", selection: $session.providerConfig.preference) {
                     Text("Auto (Gemini → Groq → OpenAI)").tag(ProviderPreference.auto)
                     Text("Google Gemini").tag(ProviderPreference.gemini)
                     Text("Groq").tag(ProviderPreference.groq)
                     Text("OpenAI").tag(ProviderPreference.openai)
                 }
+                .onChange(of: session.providerConfig.preference) { _, _ in
+                    Task { await session.savePreferences() }
+                }
+
                 Toggle("Voice Responses (AVSpeechSynthesizer)", isOn: $session.voiceOutputEnabled)
+                    .onChange(of: session.voiceOutputEnabled) { _, _ in
+                        Task { await session.savePreferences() }
+                    }
+
+                HStack {
+                    Text("Mic: \(session.voicePermissions.microphone.displayLabel) · Speech: \(session.voicePermissions.speechRecognition.displayLabel)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Check Permissions") {
+                        Task { _ = await session.requestVoiceAccess() }
+                    }
+                    .accessibilityIdentifier("mac-voice-perm-btn")
+                }
             }
 
-            Section("Keychain API Keys (Per-User Isolated)") {
+            Section("Keychain API Keys (\(AdeetPlatformIdentity.defaultVaultService))") {
                 SecureField("Google Gemini Key (AIza...)", text: $geminiInput)
+                    .accessibilityIdentifier("mac-gemini-key-field")
                 HStack {
                     Button("Save Gemini") {
                         Task {
+                            statusMessage = ""
                             let ok = await session.saveAPIKey(geminiInput, for: .gemini)
                             if ok { geminiInput = ""; statusMessage = "Gemini key stored in Keychain." }
                         }
                     }
-                    Button("Remove") { Task { await session.removeAPIKey(for: .gemini) } }
+                    .accessibilityIdentifier("mac-save-gemini-btn")
+                    Button("Remove") {
+                        Task {
+                            await session.removeAPIKey(for: .gemini)
+                            statusMessage = "Gemini key removed."
+                        }
+                    }
+                    .accessibilityIdentifier("mac-remove-gemini-btn")
                     Spacer()
                     Text(session.keySummary?.maskedKeys[.gemini]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
                 SecureField("Groq Key (gsk_...)", text: $groqInput)
+                    .accessibilityIdentifier("mac-groq-key-field")
                 HStack {
                     Button("Save Groq") {
                         Task {
+                            statusMessage = ""
                             let ok = await session.saveAPIKey(groqInput, for: .groq)
                             if ok { groqInput = ""; statusMessage = "Groq key stored in Keychain." }
                         }
                     }
-                    Button("Remove") { Task { await session.removeAPIKey(for: .groq) } }
+                    Button("Remove") {
+                        Task {
+                            await session.removeAPIKey(for: .groq)
+                            statusMessage = "Groq key removed."
+                        }
+                    }
                     Spacer()
                     Text(session.keySummary?.maskedKeys[.groq]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
                 SecureField("OpenAI Key (sk-...)", text: $openaiInput)
+                    .accessibilityIdentifier("mac-openai-key-field")
                 HStack {
                     Button("Save OpenAI") {
                         Task {
+                            statusMessage = ""
                             let ok = await session.saveAPIKey(openaiInput, for: .openai)
                             if ok { openaiInput = ""; statusMessage = "OpenAI key stored in Keychain." }
                         }
                     }
-                    Button("Remove") { Task { await session.removeAPIKey(for: .openai) } }
+                    Button("Remove") {
+                        Task {
+                            await session.removeAPIKey(for: .openai)
+                            statusMessage = "OpenAI key removed."
+                        }
+                    }
                     Spacer()
                     Text(session.keySummary?.maskedKeys[.openai]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)

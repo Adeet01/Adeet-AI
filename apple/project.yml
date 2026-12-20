@@ -64,3 +64,33 @@ targets:
         product: AdeetMemory
       - package: AdeetAppleCore
         product: AdeetAgents
+  AdeetAIiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests/AdeetiOSUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.adeet.ai.ios.uitests
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: AdeetAIiOS
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+    dependencies:
+      - target: AdeetAIiOS
+schemes:
+  AdeetAIMac:
+    build:
+      targets:
+        AdeetAIMac: all
+  AdeetAIiOS:
+    build:
+      targets:
+        AdeetAIiOS: all
+        AdeetAIiOSUITests: [test]
+    test:
+      targets:
+        - AdeetAIiOSUITests

@@ -6,13 +6,13 @@ public actor LocalMemoryStore {
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 
-    public init(baseDirectory: URL? = nil) {
+    public init(baseDirectory: URL? = nil, storageFolder: String = AdeetPlatformIdentity.defaultStorageFolder) {
         if let baseDirectory {
             self.baseDirectory = baseDirectory
         } else {
             let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? URL(fileURLWithPath: NSTemporaryDirectory())
-            self.baseDirectory = appSupport.appendingPathComponent("AdeetAI", isDirectory: true)
+            self.baseDirectory = appSupport.appendingPathComponent(storageFolder, isDirectory: true)
         }
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
@@ -88,5 +88,20 @@ public actor LocalMemoryStore {
         guard FileManager.default.fileExists(atPath: url.path) else { return [] }
         let data = try Data(contentsOf: url)
         return try decoder.decode([StoredConversation].self, from: data)
+    }
+
+    public func savePreferences(_ prefs: UserRuntimePreferences, userId: String) async throws {
+        let url = try userDir(for: userId).appendingPathComponent("preferences.json")
+        let data = try encoder.encode(prefs)
+        try data.write(to: url, options: .atomic)
+    }
+
+    public func loadPreferences(userId: String) async throws -> UserRuntimePreferences {
+        let url = try userDir(for: userId).appendingPathComponent("preferences.json")
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return UserRuntimePreferences()
+        }
+        let data = try Data(contentsOf: url)
+        return try decoder.decode(UserRuntimePreferences.self, from: data)
     }
 }

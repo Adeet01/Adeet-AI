@@ -37,7 +37,15 @@ final class MockHTTPTransport: HTTPTransport {
     }
 }
 
-@Suite("Adeet Apple Core Tests")
+struct MockVoicePermissions: VoicePermissionChecking {
+    let initial: VoicePermissionsSnapshot
+    let requested: VoicePermissionsSnapshot
+
+    func currentSnapshot() -> VoicePermissionsSnapshot { initial }
+    func requestVoiceAccess() async -> VoicePermissionsSnapshot { requested }
+}
+
+@Suite("Adeet Apple Core QA Suite")
 struct AdeetAppleCoreTests {
 
     @Test("Key vault enforces per-user isolation and rejects masked keys")
@@ -60,7 +68,7 @@ struct AdeetAppleCoreTests {
 
     @Test("AppleKeychainVault stores, masks, and deletes keys on Apple Security keychain")
     func keychainIntegrationTest() async throws {
-        let service = "com.adeet.ai.ci.test.\(UUID().uuidString)"
+        let service = "\(AdeetPlatformIdentity.defaultVaultService).ci.\(UUID().uuidString)"
         let vault = AppleKeychainVault(service: service)
         do {
             try await vault.setKey("AIzaSyKeychainCITest_5678", for: .gemini, userId: "ci-user-a")
@@ -73,13 +81,12 @@ struct AdeetAppleCoreTests {
             let deleted = try await vault.deleteKey(for: .gemini, userId: "ci-user-a")
             #expect(deleted == true)
         } catch let AdeetProviderError.keychainFailure(status) {
-            // Unsigned/sandboxed CI runners without keychain entitlements or unlocked login keychain may return Security OSStatus codes
             let allowedCIStatuses: Set<Int32> = [-34018, -25308, -25291, -25293, -25244, -60008]
             #expect(allowedCIStatuses.contains(status), "Unexpected Apple Keychain OSStatus: \(status)")
         }
     }
 
-    @Test("Missing keys throw explicit setup error without owner key fallback")
+    @Test("Missing keys throw explicit setup error without owner key fallback or mock text")
     func missingKeysNeverFallbackToOwner() async throws {
         let vault = InMemoryKeyVault()
         try await vault.setKey("AIzaSyOwnerPrivateKey_9999", for: .gemini, userId: "owner")
@@ -138,6 +145,42 @@ struct AdeetAppleCoreTests {
         #expect(recorded == [.gemini, .groq, .openai])
     }
 
+    @Test("Explicit provider preferences resolve fallback priority deterministically")
+    func explicitProviderPreferenceOrdering() {
+        #expect(ProviderPreference.auto.resolvedOrder() == [.gemini, .groq, .openai])
+        #expect(ProviderPreference.gemini.resolvedOrder() == [.gemini, .groq, .openai])
+        #expect(ProviderPreference.groq.resolvedOrder() == [.groq, .gemini, .openai])
+        #expect(ProviderPreference.openai.resolvedOrder() == [.openai, .gemini, .groq])
+    }
+
+    @Test("Gemini SSE streaming parses native candidate deltas cleanly")
+    func geminiNativeSSEStreaming() async throws {
+        let vault = InMemoryKeyVault()
+        try await vault.setKey("AIzaSyGemSSE_1234", for: .gemini, userId: "u_gem_sse")
+
+        let transport = MockHTTPTransport { req in
+            let url = req.url!
+            let sse = """
+            data: {"candidates":[{"content":{"parts":[{"text":"Streamed "}]}}]}
+
+            data: {"candidates":[{"content":{"parts":[{"text":"via Gemini."}]}}]}
+            """
+            let res = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (Data(sse.utf8), res)
+        }
+
+        let orchestrator = ProviderOrchestrator(vault: vault, transport: transport)
+        let req = AICompletionRequest(userId: "u_gem_sse", prompt: "Hi", systemInstruction: "", history: [])
+        var parts: [String] = []
+        var provider: AIProviderKind?
+        for try await chunk in orchestrator.streamComplete(req) {
+            if !chunk.delta.isEmpty { parts.append(chunk.delta) }
+            provider = chunk.provider
+        }
+        #expect(provider == .gemini)
+        #expect(parts.joined() == "Streamed via Gemini.")
+    }
+
     @Test("Chat streaming parses SSE chunks and fails over from Gemini 429 to Groq")
     func chatStreamingAndFailover() async throws {
         let vault = InMemoryKeyVault()
@@ -192,7 +235,44 @@ struct AdeetAppleCoreTests {
         #expect(bobMems.allSatisfy { !$0.content.contains("Swift 6") })
     }
 
-    @Test("App launch and restart restores persisted chat session and handles offline errors")
+    @Test("Authentication switching & signOut isolate accounts, keys, preferences, and chats")
+    @MainActor
+    func authenticationAndPerUserIsolation() async throws {
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("adeet-auth-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let vault = InMemoryKeyVault()
+        let store = LocalMemoryStore(baseDirectory: tmp)
+        let transport = MockHTTPTransport { req in
+            let sse = "data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\ndata: [DONE]\n"
+            return (Data(sse.utf8), HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        let session = AdeetAssistantSession(vault: vault, orchestrator: ProviderOrchestrator(vault: vault, transport: transport), memoryStore: store)
+
+        await session.signIn(userId: "alice", displayName: "Alice")
+        let savedAliceKey = await session.saveAPIKey("gsk_AliceSecret123456", for: .groq)
+        #expect(savedAliceKey == true)
+        session.selectedMode = .code
+        await session.saveUserMemory("Alice prefers Swift Testing")
+        await session.sendMessage("What time is it?", streaming: false)
+        #expect(session.messages.count == 2)
+
+        await session.signIn(userId: "bob", displayName: "Bob")
+        #expect(session.messages.isEmpty)
+        #expect(session.keySummary?.configuredCount == 0)
+
+        await session.signOut()
+        #expect(session.account.isSignedIn == false)
+        await session.sendMessage("Should not run signed out", streaming: false)
+        #expect(session.lastError != nil)
+
+        await session.signIn(userId: "alice", displayName: "Alice")
+        #expect(session.selectedMode == .code)
+        #expect(session.keySummary?.maskedKeys[.groq] == "gsk_...3456")
+        #expect(session.messages.count == 2)
+    }
+
+    @Test("App launch and restart restores persisted chat session, preferences, and handles offline errors")
     @MainActor
     func appRestartPersistenceAndOfflineHandling() async throws {
         let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("adeet-restart-test-\(UUID().uuidString)")
@@ -208,16 +288,17 @@ struct AdeetAppleCoreTests {
         let orchestrator = ProviderOrchestrator(vault: vault, transport: offlineTransport)
 
         let session1 = AdeetAssistantSession(vault: vault, orchestrator: orchestrator, memoryStore: store)
-        // Offline local clock still succeeds even without network
+        session1.selectedMode = .jarvis
+        session1.providerConfig.preference = .groq
+        session1.voiceOutputEnabled = true
+
         await session1.sendMessage("What time is it?", streaming: false)
         #expect(session1.messages.count == 2)
         #expect(session1.messages.last?.content.contains("UTC:") == true)
 
-        // Offline remote provider request surfaces explicit offline error without fabricating a reply
         await session1.sendMessage("Explain Swift actors", streaming: false)
         #expect(session1.lastError?.lowercased().contains("offline") == true)
 
-        // Simulate cold restart with a fresh AdeetAssistantSession pointing at same store & vault
         let session2 = AdeetAssistantSession(vault: vault, orchestrator: orchestrator, memoryStore: store)
         await session2.refreshKeySummary()
         await session2.loadPersistedSession()
@@ -225,13 +306,59 @@ struct AdeetAppleCoreTests {
         #expect(session2.keySummary?.configuredCount == 1)
         #expect(session2.messages.count == 3)
         #expect(session2.messages.first?.content == "What time is it?")
+        #expect(session2.selectedMode == .jarvis)
+        #expect(session2.providerConfig.preference == .groq)
+        #expect(session2.voiceOutputEnabled == true)
     }
 
-    @Test("macOS and iOS platform-specific Desktop Control and shared Modes behave safely")
+    @Test("Voice lifecycle and microphone permission gating handle granted and denied states")
+    @MainActor
+    func voiceLifecycleAndPermissions() async throws {
+        let grantedVoice = VoiceController(
+            permissionChecker: MockVoicePermissions(
+                initial: VoicePermissionsSnapshot(microphone: .undetermined, speechRecognition: .undetermined),
+                requested: VoicePermissionsSnapshot(microphone: .granted, speechRecognition: .granted)
+            )
+        )
+        #expect(await grantedVoice.startListening() == true)
+        #expect(grantedVoice.isListening == true)
+        grantedVoice.stopListening()
+        #expect(grantedVoice.isListening == false)
+
+        grantedVoice.speak("Hello Adeet")
+        #expect(grantedVoice.playbackState == .speaking)
+        grantedVoice.stopSpeaking()
+        #expect(grantedVoice.playbackState == .idle)
+        #expect(grantedVoice.isSpeaking == false)
+
+        let deniedVoice = VoiceController(
+            permissionChecker: MockVoicePermissions(
+                initial: VoicePermissionsSnapshot(microphone: .denied, speechRecognition: .denied),
+                requested: VoicePermissionsSnapshot(microphone: .denied, speechRecognition: .denied)
+            )
+        )
+        #expect(await deniedVoice.startListening() == false)
+        #expect(deniedVoice.isListening == false)
+        #expect(deniedVoice.lastVoiceError?.contains("denied") == true)
+    }
+
+    @Test("macOS and iOS platform identity, storage isolation, and Desktop Control behave safely")
     @MainActor
     func platformSpecificCodePaths() async throws {
         #expect(PersonalityMode.allCases.count == 7)
         #expect(AdeetDot.defaultDots.count >= 3)
+
+        #if os(macOS)
+        #expect(AdeetPlatformIdentity.currentPlatform == .macOS)
+        #expect(AdeetPlatformIdentity.bundleIdentifier == "com.adeet.ai.macos")
+        #expect(AdeetPlatformIdentity.defaultVaultService == "com.adeet.ai.macos.apikeys")
+        #expect(AdeetPlatformIdentity.supportsDesktopControl == true)
+        #else
+        #expect(AdeetPlatformIdentity.currentPlatform == .iOS)
+        #expect(AdeetPlatformIdentity.bundleIdentifier == "com.adeet.ai.ios")
+        #expect(AdeetPlatformIdentity.defaultVaultService == "com.adeet.ai.ios.apikeys")
+        #expect(AdeetPlatformIdentity.supportsDesktopControl == false)
+        #endif
 
         let controller = MacDesktopController(desktopControlEnabled: false)
         do {
@@ -243,7 +370,6 @@ struct AdeetAppleCoreTests {
 
         controller.desktopControlEnabled = true
         #if os(macOS)
-        // On macOS, nonexistent app throws launchFailed after passing opt-in & approval
         do {
             try controller.openApplication(named: "AdeetNonExistentApp_XYZ", approved: true)
             Issue.record("Expected launchFailed for missing macOS app")
@@ -251,7 +377,6 @@ struct AdeetAppleCoreTests {
             // Expected on macOS
         }
         #else
-        // On iOS, desktop window/app automation throws unsupportedOnPlatform
         do {
             try controller.openApplication(named: "TextEdit", approved: true)
             Issue.record("Expected unsupportedOnPlatform on iOS")

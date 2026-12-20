@@ -79,7 +79,7 @@ jobs:
             done
             exit $RC
           fi
-          grep -E "Test run with|passed|TEST SUCCEEDED" build_artifacts/out/swift-test-ios-simulator.log | tail -n 10 | while IFS= read -r line; do
+          grep -E "Test run with|passed|TEST SUCCEEDED" build_artifacts/out/swift-test-ios-simulator.log | tail -n 15 | while IFS= read -r line; do
             echo "::notice title=swift-test-ios::$line"
           done
 
@@ -87,7 +87,7 @@ jobs:
         working-directory: apple
         run: xcodegen generate --spec project.yml
 
-      - name: Build iOS application for Simulator
+      - name: Build & UI-test AdeetAIiOS on iOS Simulator
         working-directory: apple
         run: |
           mkdir -p build_artifacts/out
@@ -98,18 +98,21 @@ jobs:
             -configuration Debug \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
             -derivedDataPath build_artifacts/DerivedData-iOS-Sim \
-            clean build \
+            clean build test \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" > build_artifacts/out/xcodebuild-ios-simulator.log 2>&1
+            CODE_SIGN_IDENTITY="" > build_artifacts/out/xcodebuild-ios-simulator-ui.log 2>&1
           RC=$?
-          cat build_artifacts/out/xcodebuild-ios-simulator.log
+          cat build_artifacts/out/xcodebuild-ios-simulator-ui.log
           if [ $RC -ne 0 ]; then
-            grep -E "error:|BUILD FAILED" build_artifacts/out/xcodebuild-ios-simulator.log | head -n 15 | while IFS= read -r line; do
-              echo "::error title=ios-sim-build::$line"
+            grep -E "error:|TEST FAILED|BUILD FAILED|Assertion Failure" build_artifacts/out/xcodebuild-ios-simulator-ui.log | head -n 15 | while IFS= read -r line; do
+              echo "::error title=ios-ui-test::$line"
             done
             exit $RC
           fi
+          grep -E "Test Case.*passed|TEST SUCCEEDED" build_artifacts/out/xcodebuild-ios-simulator-ui.log | tail -n 10 | while IFS= read -r line; do
+            echo "::notice title=ios-ui-test::$line"
+          done
 
       - name: Archive unsigned generic iOS device build
         working-directory: apple
@@ -141,6 +144,8 @@ jobs:
           ARCHIVE_DIR="build_artifacts/AdeetAI-iOS-unsigned-dev.xcarchive"
           test -d "$SIM_APP"
           test -d "$ARCHIVE_DIR"
+          plutil -lint "$SIM_APP/Info.plist"
+          plutil -lint "$ARCHIVE_DIR/Products/Applications/AdeetAI.app/Info.plist"
 
           ditto -c -k --sequesterRsrc --keepParent "$SIM_APP" build_artifacts/out/AdeetAI-iOS-Simulator-dev.zip
           ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE_DIR" build_artifacts/out/AdeetAI-iOS-unsigned-dev.xcarchive.zip
@@ -161,3 +166,24 @@ jobs:
           name: adeet-ai-ios-unsigned-dev
           path: apple/build_artifacts/out/
           retention-days: 14
+
+  verify-ios-artifacts:
+    name: Verify Downloaded iOS Artifact Checksums
+    needs: build-and-test-ios
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Download uploaded iOS CI artifact bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: adeet-ai-ios-unsigned-dev
+          path: downloaded_ios
+
+      - name: Verify SHA-256 checksums & extracted bundle contents
+        working-directory: downloaded_ios
+        run: |
+          shasum -a 256 -c SHA256SUMS-iOS.txt
+          mkdir -p verify_extract
+          ditto -x -k AdeetAI-iOS-Simulator-dev.zip verify_extract
+          test -d verify_extract/AdeetAI.app
+          echo "::notice title=iOS-verify::Downloaded CI artifact SHA-256 checksums and extracted Simulator bundle verified."

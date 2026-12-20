@@ -29,6 +29,15 @@ jobs:
           swift --version
           xcodebuild -showsdks
 
+      - name: Verify production sources contain zero mock AI replies
+        working-directory: apple
+        run: |
+          if grep -rnE "MockHTTPTransport|MockVoicePermissions" Packages macOS iOS; then
+            echo "::error title=mock-leak::Mock helper referenced in production target"
+            exit 1
+          fi
+          echo "::notice title=mock-audit::Zero mock helpers or fabricated AI replies in production Apple targets"
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -50,7 +59,7 @@ jobs:
             done
             exit $RC
           fi
-          grep -E "Test run with|passed|Test Suite" build_artifacts/out/swift-test-macos.log | tail -n 10 | while IFS= read -r line; do
+          grep -E "Test run with|passed|Test Suite" build_artifacts/out/swift-test-macos.log | tail -n 15 | while IFS= read -r line; do
             echo "::notice title=swift-test-macos::$line"
           done
 
@@ -87,6 +96,9 @@ jobs:
         run: |
           APP_PATH="build_artifacts/DerivedData-macOS/Build/Products/Release/AdeetAI.app"
           test -d "$APP_PATH"
+          plutil -lint "$APP_PATH/Contents/Info.plist"
+          file "$APP_PATH/Contents/MacOS/AdeetAI"
+
           mkdir -p build_artifacts/dmg-stage build_artifacts/out
           cp -R "$APP_PATH" build_artifacts/dmg-stage/
           ln -s /Applications build_artifacts/dmg-stage/Applications
@@ -114,3 +126,22 @@ jobs:
           name: adeet-ai-macos-unsigned-dev
           path: apple/build_artifacts/out/
           retention-days: 14
+
+  verify-macos-artifacts:
+    name: Verify Downloaded macOS Artifact Checksums
+    needs: build-and-test-macos
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Download uploaded macOS CI artifact bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: adeet-ai-macos-unsigned-dev
+          path: downloaded_macos
+
+      - name: Verify SHA-256 checksums & DMG integrity
+        working-directory: downloaded_macos
+        run: |
+          shasum -a 256 -c SHA256SUMS-macOS.txt
+          hdiutil verify AdeetAI-macOS-unsigned-dev.dmg
+          echo "::notice title=macOS-verify::Downloaded CI artifact SHA-256 checksums and DMG structure verified."
