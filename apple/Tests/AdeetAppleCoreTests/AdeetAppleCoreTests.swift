@@ -5,9 +5,20 @@ import Testing
 @testable import AdeetMemory
 @testable import AdeetAgents
 
-final class MockHTTPTransport: HTTPTransport, @unchecked Sendable {
-    private let lock = NSLock()
-    private var calls: [(AIProviderKind, URLRequest)] = []
+actor CallRecorder {
+    private var providers: [AIProviderKind] = []
+
+    func append(_ kind: AIProviderKind) {
+        providers.append(kind)
+    }
+
+    func all() -> [AIProviderKind] {
+        providers
+    }
+}
+
+final class MockHTTPTransport: HTTPTransport {
+    private let recorder = CallRecorder()
     private let handler: @Sendable (URLRequest) throws -> (Data, HTTPURLResponse)
 
     init(handler: @escaping @Sendable (URLRequest) throws -> (Data, HTTPURLResponse)) {
@@ -17,16 +28,12 @@ final class MockHTTPTransport: HTTPTransport, @unchecked Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let host = request.url?.host ?? ""
         let kind: AIProviderKind = host.contains("groq") ? .groq : (host.contains("openai") ? .openai : .gemini)
-        lock.lock()
-        calls.append((kind, request))
-        lock.unlock()
+        await recorder.append(kind)
         return try handler(request)
     }
 
-    func recordedProviders() -> [AIProviderKind] {
-        lock.lock()
-        defer { lock.unlock() }
-        return calls.map(\.0)
+    func recordedProviders() async -> [AIProviderKind] {
+        await recorder.all()
     }
 }
 
@@ -127,7 +134,8 @@ struct AdeetAppleCoreTests {
         let resp = try await orchestrator.complete(req)
         #expect(resp.provider == .openai)
         #expect(resp.text == "Fallback reply from OpenAI")
-        #expect(transport.recordedProviders() == [.gemini, .groq, .openai])
+        let recorded = await transport.recordedProviders()
+        #expect(recorded == [.gemini, .groq, .openai])
     }
 
     @Test("Chat streaming parses SSE chunks and fails over from Gemini 429 to Groq")

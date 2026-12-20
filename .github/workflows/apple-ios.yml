@@ -58,9 +58,17 @@ jobs:
         working-directory: apple
         run: |
           mkdir -p build_artifacts/out
+          SPM_SCHEME="$(python3 -c '
+          import json, subprocess
+          info = json.loads(subprocess.check_output(["xcodebuild", "-list", "-json"]))
+          schemes = info.get("workspace", {}).get("schemes", []) or info.get("project", {}).get("schemes", [])
+          preferred = [s for s in schemes if "AdeetAppleCore" in s]
+          print(preferred[0] if preferred else schemes[0])
+          ')"
+          echo "Using SPM test scheme: $SPM_SCHEME"
           set +e
           xcodebuild test \
-            -scheme AdeetAppleCore \
+            -scheme "$SPM_SCHEME" \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
             > build_artifacts/out/swift-test-ios-simulator.log 2>&1
           RC=$?
