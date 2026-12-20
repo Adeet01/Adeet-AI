@@ -13,12 +13,20 @@ targets:
     platform: macOS
     sources:
       - path: macOS
+        excludes:
+          - Info.plist
+          - "*.entitlements"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.adeet.ai.macos
+        PRODUCT_NAME: AdeetAI
         SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: "NO"
         INFOPLIST_FILE: macOS/Info.plist
-        CODE_SIGN_ENTITLEMENTS: macOS/AdeetMac.entitlements
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
     dependencies:
       - package: AdeetAppleCore
         product: AdeetFoundation
@@ -33,12 +41,20 @@ targets:
     platform: iOS
     sources:
       - path: iOS
+        excludes:
+          - Info.plist
+          - "*.entitlements"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.adeet.ai.ios
+        PRODUCT_NAME: AdeetAI
         SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: "NO"
         INFOPLIST_FILE: iOS/Info.plist
-        CODE_SIGN_ENTITLEMENTS: iOS/AdeetiOS.entitlements
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
     dependencies:
       - package: AdeetAppleCore
         product: AdeetFoundation

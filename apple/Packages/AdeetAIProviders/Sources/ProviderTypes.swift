@@ -73,6 +73,20 @@ public struct AICompletionResponse: Sendable, Equatable {
     }
 }
 
+public struct AIStreamChunk: Sendable, Equatable {
+    public let delta: String
+    public let provider: AIProviderKind
+    public let model: String
+    public let isDone: Bool
+
+    public init(delta: String, provider: AIProviderKind, model: String, isDone: Bool = false) {
+        self.delta = delta
+        self.provider = provider
+        self.model = model
+        self.isDone = isDone
+    }
+}
+
 public protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
@@ -101,4 +115,21 @@ public protocol AIProviderClient: Sendable {
         model: String,
         transport: HTTPTransport
     ) async throws -> String
+    func streamGenerate(
+        request: AICompletionRequest,
+        apiKey: String,
+        model: String,
+        transport: HTTPTransport
+    ) async throws -> [String]
+}
+
+extension URLError {
+    var isOfflineOrUnreachable: Bool {
+        switch code {
+        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed:
+            return true
+        default:
+            return false
+        }
+    }
 }

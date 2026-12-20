@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import AdeetFoundation
 import AdeetAIProviders
 import AdeetMemory
@@ -41,6 +42,26 @@ public final class AdeetAssistantSession: ObservableObject {
         }
     }
 
+    public func loadPersistedSession() async {
+        do {
+            let saved = try await memoryStore.loadConversations(userId: userId)
+            guard let active = saved.first(where: { $0.id == "active-\(userId)" }) ?? saved.first else {
+                return
+            }
+            messages = active.messages.map { item in
+                ChatMessage(
+                    id: item.id,
+                    role: ChatRole(rawValue: item.role) ?? .assistant,
+                    content: item.content,
+                    timestamp: item.timestamp,
+                    providerUsed: item.provider.flatMap(AIProviderKind.init(rawValue:))
+                )
+            }
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
     public func saveAPIKey(_ rawKey: String, for provider: AIProviderKind) async -> Bool {
         lastError = nil
         do {
@@ -63,7 +84,7 @@ public final class AdeetAssistantSession: ObservableObject {
         }
     }
 
-    public func sendMessage(_ text: String) async {
+    public func sendMessage(_ text: String, streaming: Bool = true) async {
         let prompt = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty, !isGenerating else { return }
 
@@ -76,6 +97,7 @@ public final class AdeetAssistantSession: ObservableObject {
             let reply = ChatMessage(role: .assistant, content: localTime)
             messages.append(reply)
             lastProviderStatus = "Answered locally (device clock)"
+            await persistConversation()
             return
         }
 
@@ -93,33 +115,73 @@ public final class AdeetAssistantSession: ObservableObject {
                 history: Array(messages.dropLast()),
                 config: providerConfig
             )
-            let response = try await orchestrator.complete(request)
-            let assistantMsg = ChatMessage(
-                role: .assistant,
-                content: response.text,
-                providerUsed: response.provider,
-                modelUsed: response.model
-            )
-            messages.append(assistantMsg)
-            lastProviderStatus = "Served by \(response.provider.displayName) (\(response.model))"
 
-            let conv = StoredConversation(
-                id: "active-\(userId)",
-                userId: userId,
-                title: messages.first(where: { $0.role == .user })?.content ?? "Conversation",
-                messages: messages.map {
-                    StoredMessage(role: $0.role.rawValue, content: $0.content, provider: $0.providerUsed?.rawValue)
+            let finalText: String
+            if streaming {
+                var assembled = ""
+                var usedProvider: AIProviderKind?
+                var usedModel: String?
+                let placeholderId = UUID()
+                var placeholderAdded = false
+
+                for try await chunk in orchestrator.streamComplete(request) {
+                    usedProvider = chunk.provider
+                    usedModel = chunk.model
+                    if !chunk.delta.isEmpty {
+                        assembled += chunk.delta
+                        let liveMsg = ChatMessage(
+                            id: placeholderId,
+                            role: .assistant,
+                            content: assembled,
+                            providerUsed: usedProvider,
+                            modelUsed: usedModel
+                        )
+                        if placeholderAdded, let idx = messages.firstIndex(where: { $0.id == placeholderId }) {
+                            messages[idx] = liveMsg
+                        } else {
+                            messages.append(liveMsg)
+                            placeholderAdded = true
+                        }
+                    }
                 }
-            )
-            try await memoryStore.saveConversation(conv)
+                finalText = assembled
+                if let p = usedProvider {
+                    lastProviderStatus = "Served by \(p.displayName) (\(usedModel ?? ""))"
+                }
+            } else {
+                let response = try await orchestrator.complete(request)
+                finalText = response.text
+                let assistantMsg = ChatMessage(
+                    role: .assistant,
+                    content: response.text,
+                    providerUsed: response.provider,
+                    modelUsed: response.model
+                )
+                messages.append(assistantMsg)
+                lastProviderStatus = "Served by \(response.provider.displayName) (\(response.model))"
+            }
 
-            if voiceOutputEnabled {
-                voice.speak(response.text)
+            await persistConversation()
+
+            if voiceOutputEnabled, !finalText.isEmpty {
+                voice.speak(finalText)
             }
         } catch {
             lastError = error.localizedDescription
             lastProviderStatus = "Provider setup or request issue"
         }
+    }
+
+    private func persistConversation() async {
+        let conv = StoredConversation(
+            id: "active-\(userId)",
+            userId: userId,
+            title: messages.first(where: { $0.role == .user })?.content ?? "Conversation",
+            messages: messages.map {
+                StoredMessage(id: $0.id, role: $0.role.rawValue, content: $0.content, provider: $0.providerUsed?.rawValue, timestamp: $0.timestamp)
+            }
+        )
+        try? await memoryStore.saveConversation(conv)
     }
 
     public func stopSpeaking() {

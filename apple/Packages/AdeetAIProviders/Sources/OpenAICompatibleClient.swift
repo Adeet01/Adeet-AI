@@ -30,6 +30,45 @@ public struct OpenAICompatibleClient: AIProviderClient {
         model: String,
         transport: HTTPTransport
     ) async throws -> String {
+        let urlRequest = try buildRequest(request: request, apiKey: apiKey, model: model, streaming: false)
+        let (data, http) = try await execute(urlRequest, transport: transport)
+        return try parseNonStreamingResponse(data: data, statusCode: http.statusCode)
+    }
+
+    public func streamGenerate(
+        request: AICompletionRequest,
+        apiKey: String,
+        model: String,
+        transport: HTTPTransport
+    ) async throws -> [String] {
+        let urlRequest = try buildRequest(request: request, apiKey: apiKey, model: model, streaming: true)
+        let (data, http) = try await execute(urlRequest, transport: transport)
+
+        let raw = String(data: data, encoding: .utf8) ?? ""
+        var chunks: [String] = []
+        for line in raw.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.hasPrefix("data:") else { continue }
+            let jsonText = String(trimmed.dropFirst(5)).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !jsonText.isEmpty, jsonText != "[DONE]",
+                  let jsonData = jsonText.data(using: .utf8),
+                  let obj = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+                  let choices = obj["choices"] as? [[String: Any]],
+                  let delta = choices.first?["delta"] as? [String: Any],
+                  let piece = delta["content"] as? String,
+                  !piece.isEmpty else {
+                continue
+            }
+            chunks.append(piece)
+        }
+        if !chunks.isEmpty {
+            return chunks
+        }
+        let fallback = try parseNonStreamingResponse(data: data, statusCode: http.statusCode)
+        return [fallback]
+    }
+
+    private func buildRequest(request: AICompletionRequest, apiKey: String, model: String, streaming: Bool) throws -> URLRequest {
         var messages: [[String: String]] = []
         let sys = request.systemInstruction.trimmingCharacters(in: .whitespacesAndNewlines)
         if !sys.isEmpty {
@@ -43,7 +82,7 @@ public struct OpenAICompatibleClient: AIProviderClient {
         let payload: [String: Any] = [
             "model": model,
             "messages": messages,
-            "stream": false
+            "stream": streaming
         ]
 
         var urlRequest = URLRequest(url: endpointURL, timeoutInterval: request.config.requestTimeoutSeconds)
@@ -51,12 +90,17 @@ public struct OpenAICompatibleClient: AIProviderClient {
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         urlRequest.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        return urlRequest
+    }
 
+    private func execute(_ urlRequest: URLRequest, transport: HTTPTransport) async throws -> (Data, HTTPURLResponse) {
         let (data, http): (Data, HTTPURLResponse)
         do {
             (data, http) = try await transport.send(urlRequest)
         } catch let urlErr as URLError where urlErr.code == .timedOut {
             throw AdeetProviderError.timeout(provider: kind)
+        } catch let urlErr as URLError where urlErr.isOfflineOrUnreachable {
+            throw AdeetProviderError.offline(provider: kind)
         }
 
         if http.statusCode == 429 {
@@ -66,13 +110,16 @@ public struct OpenAICompatibleClient: AIProviderClient {
             let msg = parseErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
             throw AdeetProviderError.upstreamFailure(provider: kind, statusCode: http.statusCode, message: msg)
         }
+        return (data, http)
+    }
 
+    private func parseNonStreamingResponse(data: Data, statusCode: Int) throws -> String {
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let choices = obj["choices"] as? [[String: Any]],
               let message = choices.first?["message"] as? [String: Any],
               let text = (message["content"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
               !text.isEmpty else {
-            throw AdeetProviderError.upstreamFailure(provider: kind, statusCode: http.statusCode, message: "\(kind.displayName) returned an empty completion.")
+            throw AdeetProviderError.upstreamFailure(provider: kind, statusCode: statusCode, message: "\(kind.displayName) returned an empty completion.")
         }
         return text
     }

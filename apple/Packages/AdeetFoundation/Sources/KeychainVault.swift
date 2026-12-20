@@ -8,6 +8,7 @@ public enum AdeetProviderError: Error, LocalizedError, Sendable, Equatable {
     case maskedKeyRejected(AIProviderKind)
     case emptyAPIKey(AIProviderKind)
     case keychainFailure(Int32)
+    case offline(provider: AIProviderKind)
     case rateLimited(provider: AIProviderKind, retryAfterSeconds: Int?)
     case timeout(provider: AIProviderKind)
     case upstreamFailure(provider: AIProviderKind, statusCode: Int, message: String)
@@ -24,6 +25,8 @@ public enum AdeetProviderError: Error, LocalizedError, Sendable, Equatable {
             return "\(provider.displayName) API key cannot be empty."
         case .keychainFailure(let status):
             return "Apple Keychain error (OSStatus \(status))."
+        case .offline(let provider):
+            return "\(provider.displayName) unreachable: device appears to be offline."
         case .rateLimited(let provider, _):
             return "\(provider.displayName) returned HTTP 429 (rate limited)."
         case .timeout(let provider):

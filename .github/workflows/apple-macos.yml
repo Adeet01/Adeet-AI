@@ -1,0 +1,95 @@
+name: Apple macOS Unsigned CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apple/**"
+      - ".github/workflows/apple-macos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test-macos:
+    name: Build & Test macOS (Unsigned Dev)
+    runs-on: macos-15
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inspect macOS toolchain & SDKs
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Resolve Swift package dependencies
+        working-directory: apple
+        run: swift package resolve
+
+      - name: Run Swift Package tests (macOS host)
+        working-directory: apple
+        run: |
+          mkdir -p build_artifacts/out
+          set -o pipefail
+          swift test --verbose 2>&1 | tee build_artifacts/swift-test-macos.log
+
+      - name: Generate Xcode project
+        working-directory: apple
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned macOS application
+        working-directory: apple
+        run: |
+          mkdir -p build_artifacts/macos-dist
+          set -o pipefail
+          xcodebuild \
+            -project AdeetAIApple.xcodeproj \
+            -scheme AdeetAIMac \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath build_artifacts/DerivedData-macOS \
+            clean build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build_artifacts/xcodebuild-macos.log
+
+      - name: Package unsigned macOS ZIP and DMG
+        working-directory: apple
+        run: |
+          APP_PATH="build_artifacts/DerivedData-macOS/Build/Products/Release/AdeetAI.app"
+          test -d "$APP_PATH"
+          mkdir -p build_artifacts/dmg-stage build_artifacts/out
+          cp -R "$APP_PATH" build_artifacts/dmg-stage/
+          ln -s /Applications build_artifacts/dmg-stage/Applications
+
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build_artifacts/out/AdeetAI-macOS-unsigned-dev.zip
+          hdiutil create \
+            -volname "Adeet AI Unsigned Dev" \
+            -srcfolder build_artifacts/dmg-stage \
+            -ov -format UDZO \
+            build_artifacts/out/AdeetAI-macOS-unsigned-dev.dmg || (sleep 4 && hdiutil create -volname "Adeet AI Unsigned Dev" -srcfolder build_artifacts/dmg-stage -ov -format UDZO build_artifacts/out/AdeetAI-macOS-unsigned-dev.dmg)
+
+          cp build_artifacts/swift-test-macos.log build_artifacts/out/
+          cp build_artifacts/xcodebuild-macos.log build_artifacts/out/
+
+          cd build_artifacts/out
+          shasum -a 256 AdeetAI-macOS-unsigned-dev.zip AdeetAI-macOS-unsigned-dev.dmg | tee SHA256SUMS-macOS.txt
+          ls -la AdeetAI-macOS-unsigned-dev.zip AdeetAI-macOS-unsigned-dev.dmg
+
+      - name: Upload macOS unsigned dev artifact & logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adeet-ai-macos-unsigned-dev
+          path: apple/build_artifacts/out/
+          retention-days: 14

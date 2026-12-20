@@ -20,7 +20,7 @@ public actor ProviderOrchestrator {
         self.clients = clients
     }
 
-    public func complete(_ request: AICompletionRequest) async throws -> AICompletionResponse {
+    private func resolvedCredentials(for request: AICompletionRequest) async throws -> [(AIProviderKind, String)] {
         let ordered = request.config.preference.resolvedOrder().filter {
             request.config.enabledProviders.contains($0)
         }
@@ -38,7 +38,11 @@ public actor ProviderOrchestrator {
                 "No AI provider API key is configured for your Apple account. Add your Google Gemini, Groq, or OpenAI key in Settings."
             )
         }
+        return available
+    }
 
+    public func complete(_ request: AICompletionRequest) async throws -> AICompletionResponse {
+        let available = try await resolvedCredentials(for: request)
         var attempted: [AIProviderKind] = []
         var failureReasons: [String] = []
 
@@ -65,5 +69,41 @@ public actor ProviderOrchestrator {
         }
 
         throw AdeetProviderError.allProvidersFailed(failureReasons)
+    }
+
+    public nonisolated func streamComplete(_ request: AICompletionRequest) -> AsyncThrowingStream<AIStreamChunk, Error> {
+        AsyncThrowingStream { continuation in
+            Task {
+                do {
+                    let available = try await self.resolvedCredentials(for: request)
+                    var failureReasons: [String] = []
+
+                    for (kind, key) in available {
+                        guard let client = self.clients[kind] else { continue }
+                        let model = request.config.model(for: kind)
+                        do {
+                            let chunks = try await client.streamGenerate(
+                                request: request,
+                                apiKey: key,
+                                model: model,
+                                transport: self.transport
+                            )
+                            for piece in chunks {
+                                continuation.yield(AIStreamChunk(delta: piece, provider: kind, model: model, isDone: false))
+                            }
+                            continuation.yield(AIStreamChunk(delta: "", provider: kind, model: model, isDone: true))
+                            continuation.finish()
+                            return
+                        } catch {
+                            failureReasons.append(error.localizedDescription)
+                        }
+                    }
+
+                    continuation.finish(throwing: AdeetProviderError.allProvidersFailed(failureReasons))
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+        }
     }
 }

@@ -12,6 +12,7 @@ struct AdeetiOSApp: App {
             iOSContentView(session: session)
                 .task {
                     await session.refreshKeySummary()
+                    await session.loadPersistedSession()
                 }
         }
     }

@@ -13,6 +13,7 @@ struct AdeetMacApp: App {
                 .frame(minWidth: 820, minHeight: 560)
                 .task {
                     await session.refreshKeySummary()
+                    await session.loadPersistedSession()
                 }
         }
 
@@ -207,7 +208,7 @@ struct MacSettingsView: View {
                     }
                     Button("Remove") { Task { await session.removeAPIKey(for: .gemini) } }
                     Spacer()
-                    Text(session.keySummary?.maskedKeys[.gemini].nonEmpty ?? "Not set")
+                    Text(session.keySummary?.maskedKeys[.gemini]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -221,7 +222,7 @@ struct MacSettingsView: View {
                     }
                     Button("Remove") { Task { await session.removeAPIKey(for: .groq) } }
                     Spacer()
-                    Text(session.keySummary?.maskedKeys[.groq].nonEmpty ?? "Not set")
+                    Text(session.keySummary?.maskedKeys[.groq]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -235,7 +236,7 @@ struct MacSettingsView: View {
                     }
                     Button("Remove") { Task { await session.removeAPIKey(for: .openai) } }
                     Spacer()
-                    Text(session.keySummary?.maskedKeys[.openai].nonEmpty ?? "Not set")
+                    Text(session.keySummary?.maskedKeys[.openai]?.nonEmpty ?? "Not set")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

@@ -85,3 +85,8 @@ Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
 ._*
+
+# Apple CI outputs
+apple/build_artifacts/
+apple/*.xcodeproj/
+apple/.build/

@@ -1,0 +1,123 @@
+name: Apple iOS Unsigned CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apple/**"
+      - ".github/workflows/apple-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test-ios:
+    name: Build & Test iOS Simulator + Unsigned Archive
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inspect Xcode & available iOS Simulators
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodebuild -showsdks
+          xcrun simctl list devices available
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Resolve Swift package dependencies
+        working-directory: apple
+        run: swift package resolve
+
+      - name: Select available iOS Simulator
+        id: sim
+        run: |
+          SIM_ID="$(python3 -c '
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          for rt, devs in sorted(data.get("devices", {}).items(), reverse=True):
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')"
+          echo "id=$SIM_ID" >> "$GITHUB_OUTPUT"
+          echo "Selected simulator UDID: $SIM_ID"
+
+      - name: Run AdeetAppleCoreTests on iOS Simulator
+        working-directory: apple
+        run: |
+          mkdir -p build_artifacts/out
+          set -o pipefail
+          xcodebuild test \
+            -scheme AdeetAppleCore \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
+            2>&1 | tee build_artifacts/out/swift-test-ios-simulator.log
+
+      - name: Generate Xcode project
+        working-directory: apple
+        run: xcodegen generate --spec project.yml
+
+      - name: Build iOS application for Simulator
+        working-directory: apple
+        run: |
+          mkdir -p build_artifacts/out
+          set -o pipefail
+          xcodebuild \
+            -project AdeetAIApple.xcodeproj \
+            -scheme AdeetAIiOS \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath build_artifacts/DerivedData-iOS-Sim \
+            clean build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build_artifacts/out/xcodebuild-ios-simulator.log
+
+      - name: Archive unsigned generic iOS device build
+        working-directory: apple
+        run: |
+          mkdir -p build_artifacts/out
+          set -o pipefail
+          xcodebuild archive \
+            -project AdeetAIApple.xcodeproj \
+            -scheme AdeetAIiOS \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build_artifacts/AdeetAI-iOS-unsigned-dev.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build_artifacts/out/xcodebuild-ios-archive.log
+
+      - name: Package iOS development artifacts & checksums
+        working-directory: apple
+        run: |
+          SIM_APP="build_artifacts/DerivedData-iOS-Sim/Build/Products/Debug-iphonesimulator/AdeetAI.app"
+          ARCHIVE_DIR="build_artifacts/AdeetAI-iOS-unsigned-dev.xcarchive"
+          test -d "$SIM_APP"
+          test -d "$ARCHIVE_DIR"
+
+          ditto -c -k --sequesterRsrc --keepParent "$SIM_APP" build_artifacts/out/AdeetAI-iOS-Simulator-dev.zip
+          ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE_DIR" build_artifacts/out/AdeetAI-iOS-unsigned-dev.xcarchive.zip
+
+          cd build_artifacts/out
+          shasum -a 256 AdeetAI-iOS-Simulator-dev.zip AdeetAI-iOS-unsigned-dev.xcarchive.zip | tee SHA256SUMS-iOS.txt
+          ls -la AdeetAI-iOS-Simulator-dev.zip AdeetAI-iOS-unsigned-dev.xcarchive.zip
+
+      - name: Upload iOS unsigned dev artifacts & logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adeet-ai-ios-unsigned-dev
+          path: apple/build_artifacts/out/
+          retention-days: 14
