@@ -29,14 +29,16 @@ jobs:
           swift --version
           xcodebuild -showsdks
 
-      - name: Verify production sources contain zero mock AI replies
+      - name: Validate asset catalogs, icons, plists & production mock audit
         working-directory: apple
         run: |
+          python3 scripts/validate_assets.py
+          xcrun actool --errors --warnings --notices --platform macosx --minimum-deployment-target 15.0 --app-icon AppIcon --output-partial-info-plist /tmp/mac_assetcatalog.plist --compile /tmp/mac_actool_out macOS/Assets.xcassets
           if grep -rnE "MockHTTPTransport|MockVoicePermissions" Packages macOS iOS; then
             echo "::error title=mock-leak::Mock helper referenced in production target"
             exit 1
           fi
-          echo "::notice title=mock-audit::Zero mock helpers or fabricated AI replies in production Apple targets"
+          echo "::notice title=mock-audit::Assets, plists, and mock-free production targets verified"
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -96,6 +98,7 @@ jobs:
         run: |
           APP_PATH="build_artifacts/DerivedData-macOS/Build/Products/Release/AdeetAI.app"
           test -d "$APP_PATH"
+          test -f "$APP_PATH/Contents/Resources/AppIcon.icns"
           plutil -lint "$APP_PATH/Contents/Info.plist"
           file "$APP_PATH/Contents/MacOS/AdeetAI"
 

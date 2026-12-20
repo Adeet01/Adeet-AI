@@ -10,6 +10,11 @@
     <string>${APPLE_TEAM_ID}</string>
     <key>signingStyle</key>
     <string>manual</string>
+    <key>provisioningProfiles</key>
+    <dict>
+        <key>com.adeet.ai.macos</key>
+        <string>${MACOS_APPSTORE_PROFILE_NAME}</string>
+    </dict>
     <key>stripSwiftSymbols</key>
     <true/>
 </dict>

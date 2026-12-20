@@ -32,6 +32,13 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Validate iOS asset catalog, icons & plists
+        working-directory: apple
+        run: |
+          python3 scripts/validate_assets.py
+          xcrun actool --errors --warnings --notices --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --output-partial-info-plist /tmp/ios_assetcatalog.plist --compile /tmp/ios_actool_out iOS/Assets.xcassets
+          echo "::notice title=ios-assets::iOS AppIcon.appiconset validated via actool (opaque RGB, zero alpha)"
+
       - name: Resolve Swift package dependencies
         working-directory: apple
         run: swift package resolve
@@ -144,6 +151,7 @@ jobs:
           ARCHIVE_DIR="build_artifacts/AdeetAI-iOS-unsigned-dev.xcarchive"
           test -d "$SIM_APP"
           test -d "$ARCHIVE_DIR"
+          test -f "$ARCHIVE_DIR/Products/Applications/AdeetAI.app/Assets.car"
           plutil -lint "$SIM_APP/Info.plist"
           plutil -lint "$ARCHIVE_DIR/Products/Applications/AdeetAI.app/Info.plist"
 
