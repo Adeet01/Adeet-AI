@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="img/adeet-ai-icon.svg">
+<link rel="alternate icon" href="img/adeet-ai.ico">
 <title>Changelog — Adeet AI Release Notes &amp; Updates</title>
 <meta name="description" content="Official Adeet AI changelog covering security updates, voice improvements, independent AI virtual cursor upgrades, and Android and Windows release notes.">
 <meta name="keywords" content="Adeet AI Changelog, Adeet AI Release Notes, Adeet AI Updates">
-<meta name="author" content="Adeet">
+<meta name="author" content="Adeet Kumar">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://adeet-ai-official.netlify.app/changelog">
 <meta property="og:type" content="website">
@@ -46,9 +48,10 @@
 <header style="position:sticky;top:0;z-index:30">
   <nav class="site-nav" aria-label="Primary navigation">
     <div class="w">
-      <a class="brand" href="index.html"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+      <a class="brand" href="index.html"><img class="lg" src="img/adeet-ai-icon.svg" alt="Adeet AI Logo" width="34" height="34">Adeet <em>AI</em></a>
       <div class="links" id="links">
         <a href="index.html">Home</a>
+        <a href="about.html">About</a>
         <a href="download.html">Download</a>
         <a href="features.html">Features</a>
         <a href="version-history.html">Versions</a>
@@ -91,7 +94,7 @@
         <h4 style="margin:12px 0 8px; font-size:15px; color:var(--ink)">Standalone 4-Platform Ecosystem (Windows, Android, macOS, iPhone)</h4>
         <ul style="color:var(--mute); font-size:14.5px; padding-left:20px; line-height:1.7; margin:0">
           <li><b>Windows v2.1.2:</b> Built standalone Setup (<code>Adeet-AI-Setup-v2.1.2.exe</code>) and Portable ZIP (<code>Adeet-AI-Portable-v2.1.2-win64.zip</code>) featuring Adeet Dots, Computer Use virtual cursor, local Ollama <code>qwen2.5-coder:3b</code>, universal persistent memory, and AES-256-GCM per-user API keys.</li>
-          <li><b>Android v2.0.31 / v2.1.0 Source:</b> Added Google Sign-In, per-user encrypted API key settings, direct <code>Gemini → Groq → OpenAI</code> fallback, and Adeet Dots parity.</li>
+          <li><b>Android v2.0.31 / v2.1.0 Source:</b> Added Google Sign-In, per-user encrypted API key settings, direct <code>Gemini → Groq → OpenAI</code> fallback, and Adeet Dots parity (`v2.1.0` Stage 3A.4 security closure pending independent audit &amp; fresh release APK build).</li>
           <li><b>Native macOS &amp; iPhone (Swift 6 + SwiftUI):</b> Implemented independent <code>AdeetFoundation</code>, <code>AdeetAIProviders</code>, <code>AdeetMemory</code>, and <code>AdeetAgents</code> packages under <code>apple/</code> with Keychain key isolation (Xcode compilation pending macOS hardware).</li>
         </ul>
       </div>
@@ -154,7 +157,7 @@
         <h4 style="margin:12px 0 8px; font-size:15px; color:var(--ink)">Authentication &amp; Security Hardening</h4>
         <ul style="color:var(--mute); font-size:14.5px; padding-left:20px; line-height:1.7; margin:0 0 16px">
           <li><b>Authoritative Email Verification:</b> Integrated Firebase Admin SDK with <code>check_revoked=True</code> to eliminate unverified or spoofed registration access across all backend endpoints.</li>
-          <li><b>Exclusive Creator Binding:</b> Pinned Creator identity strictly to canonical Adeet — Creator, permanently locking the legacy account to ordinary user permissions.</li>
+          <li><b>Creator Binding:</b> Updated Creator attribution to Adeet Kumar (Founder &amp; Creator of Adeet AI) with least-privilege permission separation for ordinary user accounts.</li>
           <li><b>Persistent Rate Limiter:</b> Added SQLite WAL-backed persistent rate limiting on login, registration, and verification resend endpoints to survive application restarts.</li>
           <li><b>PyInstaller Packaging Hardening:</b> Bundled dynamic submodules for <code>firebase_admin</code> and <code>core.rate_limiter</code> in standalone binary distribution.</li>
         </ul>
@@ -174,7 +177,7 @@
     <div class="fg">
       <div>
         <a class="brand" href="index.html" style="margin-bottom:10px"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
-        <p style="margin:0;max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+        <p style="margin:0;max-width:280px">Adeet AI is an independent AI assistant project created by Adeet Kumar — Founder &amp; Creator of Adeet AI.</p>
       </div>
       <div>
         <h5>Product</h5>
@@ -197,7 +200,7 @@
       <div>
         <h5>Legal &amp; Creator</h5>
         <ul>
-          <li><a href="features.html">About Adeet AI</a></li>
+          <li><a href="about.html">About Adeet AI</a></li>
           <li><a href="privacy.html">Privacy Policy</a></li>
           <li><a href="terms.html">Terms of Service</a></li>
           <li><a href="contact.html">Contact</a></li>
@@ -207,8 +210,9 @@
     </div>
     <div class="gw rv" aria-hidden="true">Adeet AI</div>
     <div class="cp">
-      <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
+      <span>© 2026 Adeet AI. Created by Adeet Kumar — Founder &amp; Creator of Adeet AI.</span>
       <span class="cp-links">
+        <a href="about.html">About</a> &middot;
         <a href="privacy.html">Privacy Policy</a> &middot;
         <a href="terms.html">Terms of Service</a> &middot;
         <a href="contact.html">Contact</a>

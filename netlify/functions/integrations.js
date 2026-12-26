@@ -17,6 +17,7 @@ const {
   getStoreAdapter,
   handleOAuthCallback,
   htmlResp,
+  isApprovedOrigin,
   jsonResp,
   listUserAccounts,
   preflightResp,
@@ -31,9 +32,19 @@ function parsePath(event) {
   return "/" + p.replace(/^\/+|\/+$/g, "");
 }
 
-function renderCallbackHtml(ok, platformName, detailMsg) {
+function renderCallbackHtml(ok, platformId, platformName, detailMsg, targetOrigin = "", androidReturnUrl = "") {
   const accent = ok ? "#1f8a4c" : "#b8422f";
   const badge = ok ? "Connected" : "Authorization Failed";
+  const safeOrigin = targetOrigin && isApprovedOrigin(targetOrigin) ? targetOrigin : "";
+  const postScript = safeOrigin
+    ? `try{if(window.opener){window.opener.postMessage({type:'adeet_oauth_done',platform:${JSON.stringify(String(platformId || ""))},ok:${ok ? "true" : "false"}},${JSON.stringify(safeOrigin)});}}catch(e){}`
+    : "";
+  const returnActionHtml = androidReturnUrl
+    ? `<a class="btn" href="${escHtml(androidReturnUrl)}">Return to Adeet AI</a>`
+    : `<button class="btn" onclick="${escHtml(postScript)} window.close();">Return to Adeet AI</button>`;
+  const autoReturnScript = androidReturnUrl
+    ? `<script>${postScript} setTimeout(function(){ window.location.href = ${JSON.stringify(androidReturnUrl)}; }, 450);</script>`
+    : (postScript ? `<script>${postScript}</script>` : "");
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escHtml(platformName)} — Adeet AI</title>
 <style>
@@ -47,9 +58,9 @@ function renderCallbackHtml(ok, platformName, detailMsg) {
   <span class="badge">${badge}</span>
   <h2>${escHtml(platformName)}</h2>
   <p>${escHtml(detailMsg)}</p>
-  <button class="btn" onclick="try{window.opener&&window.opener.postMessage({type:'adeet_oauth_done',ok:${ok ? "true" : "false"}},'*');}catch(e){} window.close();">Return to Adeet AI</button>
+  ${returnActionHtml}
 </div>
-<script>try{if(window.opener){window.opener.postMessage({type:'adeet_oauth_done',platform:${JSON.stringify(platformName)},ok:${ok ? "true" : "false"}},'*');}}catch(e){}</script>
+${autoReturnScript}
 </body></html>`;
 }
 
@@ -68,11 +79,16 @@ exports.handler = async (event) => {
       const qs = event.queryStringParameters || {};
       const res = await handleOAuthCallback(store, pid, qs.state || "", qs.code || "", qs.error || "");
       const disp = (PLATFORMS[pid] && PLATFORMS[pid].display_name) || pid;
+      const p = res.payload || {};
+      const targetOrigin = p.callback_origin || "";
+      const androidReturnUrl = (p.client_context === "android" && p.state)
+        ? `com.adeet.ai://oauth2redirect?integration=${encodeURIComponent(pid)}&state=${encodeURIComponent(p.state)}&ok=${res.statusCode === 200 ? "1" : "0"}`
+        : "";
       if (res.statusCode === 200) {
-        const acctLabel = (res.payload.account && res.payload.account.account_label) || disp;
-        return htmlResp(200, renderCallbackHtml(true, disp, `Connected ${acctLabel}. You can close this window and return to Adeet AI.`));
+        const acctLabel = (p.account && p.account.account_label) || disp;
+        return htmlResp(200, renderCallbackHtml(true, pid, disp, `Connected ${acctLabel}. You can close this window and return to Adeet AI.`, targetOrigin, androidReturnUrl));
       }
-      return htmlResp(res.statusCode, renderCallbackHtml(false, disp, res.payload.message || "OAuth verification failed."));
+      return htmlResp(res.statusCode, renderCallbackHtml(false, pid, disp, p.message || "OAuth verification failed.", targetOrigin, androidReturnUrl));
     }
 
     // All remaining endpoints require verified caller identity

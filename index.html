@@ -3,21 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="img/adeet-ai-icon.svg">
+<link rel="alternate icon" href="img/adeet-ai.ico">
 <title>Adeet AI — Official Website | Intelligent AI Assistant</title>
-<meta name="description" content="Adeet AI is an official intelligent AI assistant engineered by Adeet independently for Windows, Android, macOS, and iPhone, featuring local neural voice, autonomous Dots, per-user encrypted API keys, and SHA-256 verified builds.">
-<meta name="keywords" content="Adeet AI, Adeet, AI Assistant, Windows AI, Android AI, macOS SwiftUI, iPhone iOS AI, Local AI Assistant">
-<meta name="author" content="Adeet">
+<meta name="description" content="Adeet AI is an independent AI assistant project by Adeet Kumar (Founder &amp; Creator of Adeet AI), designed to bring intelligent assistance, productivity, and useful AI capabilities across supported platforms.">
+<meta name="keywords" content="Adeet AI, Adeet Kumar, Founder of Adeet AI, Creator of Adeet AI, AI Assistant, Windows AI, Android AI, macOS SwiftUI, iPhone iOS AI">
+<meta name="author" content="Adeet Kumar">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://adeet-ai-official.netlify.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Adeet AI">
 <meta property="og:title" content="Adeet AI — Official Website | Intelligent AI Assistant">
-<meta property="og:description" content="Adeet AI is an official intelligent AI assistant engineered by Adeet for Windows and Android, featuring local neural voice, code sandbox automation, and SHA-256 verified releases.">
+<meta property="og:description" content="Adeet AI is an independent AI assistant project created by Adeet Kumar, Founder &amp; Creator of Adeet AI, for Windows, Android, and Apple platforms.">
 <meta property="og:url" content="https://adeet-ai-official.netlify.app/">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Adeet AI — Official Website | Intelligent AI Assistant">
-<meta name="twitter:description" content="Adeet AI is an official intelligent AI assistant engineered by Adeet for Windows and Android, featuring local neural voice, code sandbox automation, and SHA-256 verified releases.">
+<meta name="twitter:description" content="Adeet AI is an independent AI assistant project created by Adeet Kumar, Founder &amp; Creator of Adeet AI.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -28,20 +30,32 @@
       "name": "Adeet AI",
       "alternateName": "Adeet AI Official",
       "url": "https://adeet-ai-official.netlify.app/",
-      "description": "Official website and verified release platform for Adeet AI, an intelligent local-first AI assistant created by Adeet.",
+      "description": "Adeet AI is an independent AI assistant project designed to bring intelligent assistance, productivity, and useful AI capabilities across supported platforms.",
       "inLanguage": "en",
       "publisher": {
         "@id": "https://adeet-ai-official.netlify.app/#organization"
       }
     },
     {
+      "@type": "Person",
+      "@id": "https://adeet-ai-official.netlify.app/about#creator",
+      "name": "Adeet Kumar",
+      "jobTitle": "Founder & Creator of Adeet AI",
+      "url": "https://adeet-ai-official.netlify.app/about",
+      "sameAs": [
+        "https://github.com/Adeet01/Adeet-AI"
+      ]
+    },
+    {
       "@type": "Organization",
       "@id": "https://adeet-ai-official.netlify.app/#organization",
       "name": "Adeet AI",
       "url": "https://adeet-ai-official.netlify.app/",
+      "sameAs": [
+        "https://github.com/Adeet01/Adeet-AI"
+      ],
       "founder": {
-        "@type": "Person",
-        "name": "Adeet"
+        "@id": "https://adeet-ai-official.netlify.app/about#creator"
       }
     },
     {
@@ -53,10 +67,11 @@
       "softwareVersion": "2.0.1",
       "url": "https://adeet-ai-official.netlify.app/",
       "downloadUrl": "https://adeet-ai-official.netlify.app/download",
-      "description": "Local-first intelligent AI assistant for Windows and Android with Faster-Whisper local neural voice, isolated code sandbox execution, vector knowledge memory, and SHA-256 verified releases.",
+      "releaseNotes": "https://adeet-ai-official.netlify.app/changelog",
+      "sameAs": "https://github.com/Adeet01/Adeet-AI",
+      "description": "Adeet AI is an independent AI assistant project designed to bring intelligent assistance, productivity, and useful AI capabilities across supported platforms.",
       "author": {
-        "@type": "Person",
-        "name": "Adeet"
+        "@id": "https://adeet-ai-official.netlify.app/about#creator"
       },
       "publisher": {
         "@id": "https://adeet-ai-official.netlify.app/#organization"
@@ -91,9 +106,10 @@
 <header style="position:sticky;top:0;z-index:30">
   <nav class="site-nav" aria-label="Primary navigation">
     <div class="w">
-      <a class="brand" href="index.html"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
+      <a class="brand" href="index.html"><img class="lg" src="img/adeet-ai-icon.svg" alt="Adeet AI Logo" width="34" height="34">Adeet <em>AI</em></a>
       <div class="links" id="links">
         <a href="index.html" class="active">Home</a>
+        <a href="about.html">About</a>
         <a href="download.html">Download</a>
         <a href="features.html">Features</a>
         <a href="version-history.html">Versions</a>
@@ -124,7 +140,7 @@
     <div class="orb o2" aria-hidden="true"></div>
     <div class="orb o3" aria-hidden="true"></div>
 
-    <span class="chip"><i></i><span id="heroChipText">Windows v2.1.2 · Android v2.0.31 · Apple SwiftUI Source Ready</span></span>
+    <span class="chip"><i></i><span id="heroChipText">Windows v2.1.2 (Built) · Android v2.0.2 (Hosted) · Apple Source Ready</span></span>
     <div class="lw" aria-hidden="true">
       <span class="ring"></span>
       <span class="ring b"></span>
@@ -133,7 +149,7 @@
     </div>
 
     <h1>Install Adeet AI<br><em id="rot">in seconds.</em></h1>
-    <p class="sub" id="sub">Complete Windows x64 desktop assistant and ChatGPT-style Android app, built to live on your own device and cryptographically hashed with SHA-256.</p>
+    <p class="sub" id="sub">Adeet AI is an independent AI assistant project by Adeet Kumar — designed to bring intelligent assistance, productivity, and useful AI capabilities across supported platforms.</p>
 
     <div class="ticks">
       <span>Local-first</span>
@@ -154,9 +170,9 @@
     <div class="inst" id="install">
       <div class="card" style="text-align:left">
         <div class="tabs" id="tabs" role="tablist" aria-label="Platform"></div>
-        <h3 id="cmdLab">Install with one command</h3>
+        <h3 id="cmdLab">Download from terminal</h3>
         <p>Prefer the terminal or a verified direct link?</p>
-        <div class="cmd"><code id="cmd">winget install AdeetAI.AdeetAI</code><button type="button" id="cp">Copy</button></div>
+        <div class="cmd"><code id="cmd">curl.exe -L -o Adeet-AI-Setup-v2.0.1.exe https://adeet-ai-official.netlify.app/api/releases/download/Adeet-AI-Setup-v2.0.1.exe</code><button type="button" id="cp">Copy</button></div>
         <div class="lab">Or download the installer</div>
         <div class="file">
           <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>
@@ -237,9 +253,9 @@
         </div>
         <div class="card pf rv">
           <svg class="pi" viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="5"/><path d="M21 9h6M22 38h4"/></svg>
-          <span class="tag">Signed</span>
+          <span class="tag">Hosted v2.0.2</span>
           <div class="v">Android</div>
-          <p>Android 7.0+ · v2.0.31 Release Signed (v2.0.2 live hosted)</p>
+          <p>Android 7.0+ · Hosted Android release: v2.0.2. Android v2.0.31 is an older locally signed pre-Stage-3A release (not the latest verified Android release and not the recommended current download); v2.1.0 is blocked pending Stage 3A.4 audit &amp; rebuild.</p>
           <a href="download.html">Get the app →</a>
         </div>
         <div class="card pf rv">
@@ -268,9 +284,9 @@
         <p class="lead rv" style="margin-bottom:0">Always secure, always private, always on your device. Updates come from signed release manifests, and every build is verified against its SHA-256 digest before installation.</p>
       </div>
       <ul class="ul rv">
-        <li>Every build hashed with SHA-256</li>
+        <li>Every published build hashed with SHA-256</li>
         <li>Signed release manifests for updates</li>
-        <li>Authenticated by the Creator, Adeet</li>
+        <li>Founded &amp; created by Adeet Kumar</li>
         <li>Runs on your device with isolated code sandbox</li>
       </ul>
     </div>
@@ -310,7 +326,7 @@
     <div class="fg">
       <div>
         <a class="brand" href="index.html" style="margin-bottom:10px"><svg class="lg" viewBox="0 0 48 48" aria-hidden="true"><use href="#lg"/></svg>Adeet <em>AI</em></a>
-        <p style="margin:0;max-width:280px">The local-first AI assistant engineered by Adeet. Always secure, always private, always on your device.</p>
+        <p style="margin:0;max-width:280px">Adeet AI is an independent AI assistant project created by Adeet Kumar — Founder &amp; Creator of Adeet AI.</p>
       </div>
       <div>
         <h5>Product</h5>
@@ -325,7 +341,7 @@
         <h5>Platforms</h5>
         <ul>
           <li><a href="download.html">Windows 10 / 11 (v2.1.2)</a></li>
-          <li><a href="download.html">Android 7.0+ (v2.0.31)</a></li>
+          <li><a href="download.html">Android 7.0+ (v2.0.2 Hosted)</a></li>
           <li><a href="download.html">macOS (SwiftUI Source Ready)</a></li>
           <li><a href="download.html">iPhone iOS 17+ (Source Ready)</a></li>
           <li><a href="requirements.html">System Requirements</a></li>
@@ -334,7 +350,7 @@
       <div>
         <h5>Legal &amp; Creator</h5>
         <ul>
-          <li><a href="features.html">About Adeet AI</a></li>
+          <li><a href="about.html">About Adeet AI</a></li>
           <li><a href="privacy.html">Privacy Policy</a></li>
           <li><a href="terms.html">Terms of Service</a></li>
           <li><a href="contact.html">Contact</a></li>
@@ -345,8 +361,9 @@
     </div>
     <div class="gw rv" aria-hidden="true">Adeet AI</div>
     <div class="cp">
-      <span>© 2026 Adeet AI. All rights reserved. Canonical Creator: Adeet.</span>
+      <span>© 2026 Adeet AI. Created by Adeet Kumar — Founder &amp; Creator of Adeet AI.</span>
       <span class="cp-links">
+        <a href="about.html">About</a> &middot;
         <a href="privacy.html">Privacy Policy</a> &middot;
         <a href="terms.html">Terms of Service</a> &middot;
         <a href="contact.html">Contact</a>

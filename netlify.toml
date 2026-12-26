@@ -156,6 +156,11 @@
 
 # Clean URLs
 [[redirects]]
+  from = "/about"
+  to = "/about.html"
+  status = 200
+
+[[redirects]]
   from = "/studio"
   to = "/studio.html"
   status = 200

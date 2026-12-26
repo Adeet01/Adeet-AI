@@ -216,10 +216,15 @@ async function verifyFirebaseIdToken(jwtToken) {
 
 function verifyHmacSessionToken(token) {
   // Optional signed HMAC token: v1.<base64url_json>.<base64url_hmac_sha256>
+  // Requires an independent ADEET_SESSION_SECRET; never falls back to OAuth vault/test keys.
   const parts = String(token || "").split(".");
   if (parts.length !== 3 || parts[0] !== "v1") return null;
-  const secret = (process.env.ADEET_SESSION_SECRET || process.env.ADEET_OAUTH_VAULT_KEY || process.env.ADEET_TEST_VAULT_KEY || "").trim();
-  if (!secret || secret.length < 16) return null;
+  const secret = (process.env.ADEET_SESSION_SECRET || "").trim();
+  const minLen = isProductionEnv() ? 32 : 16;
+  const vaultKey = (process.env.ADEET_OAUTH_VAULT_KEY || "").trim();
+  const testVaultKey = (process.env.ADEET_TEST_VAULT_KEY || "").trim();
+  if (!secret || secret.length < minLen) return null;
+  if ((vaultKey && secret === vaultKey) || (testVaultKey && secret === testVaultKey)) return null;
   const expected = crypto.createHmac("sha256", secret).update(`v1.${parts[1]}`).digest("base64url");
   const a = Buffer.from(parts[2], "utf8");
   const b = Buffer.from(expected, "utf8");
@@ -331,7 +336,7 @@ const PLATFORMS = {
   },
   instagram_personal: {
     platform_id: "instagram_personal",
-    display_name: "My Instagram (Personal)",
+    display_name: "My Instagram (Personal / Prep)",
     auth_url: "https://www.instagram.com/oauth/authorize",
     token_url: "https://api.instagram.com/oauth/access_token",
     revoke_url: "",
@@ -344,7 +349,7 @@ const PLATFORMS = {
       "ADEET_INSTAGRAM_PERSONAL_CLIENT_SECRET (or META_IG_APP_SECRET / META_APP_SECRET)",
     ],
     eligibility_note:
-      "My Instagram (Personal): Official Meta auth where supported. Personal Instagram accounts CANNOT auto-publish or read Insights via Meta APIs; use Adeet AI for captions, hashtags, post/Reel drafts, and comment prep.",
+      "My Instagram: Meta Instagram Login ('instagram_business_basic') applies only to Instagram Professional (Business/Creator) accounts; consumer Personal accounts have no official Meta Graph API and use Adeet AI solely for local captions, hashtags, post/Reel drafts, and reply prep.",
     async fetchProfile(accessToken) {
       const r = await fetch(
         `https://graph.instagram.com/me?fields=id,username,account_type,media_count&access_token=${encodeURIComponent(accessToken)}`
@@ -520,7 +525,7 @@ function resolveAccountCapabilities(platform, profile = {}) {
         "live_comment_posting_api",
       ],
       requires_professional_notice:
-        "Meta policy blocks automated publishing, scheduled auto-publish, and Business Insights on Personal Instagram accounts. Connect a Professional (Business/Creator) account under Adeet AI Instagram for direct API publishing.",
+        "Meta policy does not expose Graph Content Publishing, Insights, or Instagram Login ('instagram_business_basic') to consumer Personal Instagram accounts. Personal workspace provides AI captions, hashtags, Reel scripts, and reply drafts for manual posting; connect a Professional (Business/Creator) account under Adeet AI Instagram for Graph API publishing.",
     };
   }
   if (p === "instagram") {
@@ -572,13 +577,78 @@ async function listUserAccounts(store, uid, platform = null) {
   });
 }
 
+function isLoopbackOrigin(originStr) {
+  try {
+    const u = new URL(originStr);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase();
+    return h === "localhost" || h === "127.0.0.1";
+  } catch (_) {
+    return false;
+  }
+}
+
+function getApprovedOrigins() {
+  const set = new Set([DEFAULT_BACKEND_ORIGIN]);
+  for (const cand of [process.env.URL, process.env.DEPLOY_PRIME_URL]) {
+    const s = String(cand || "").trim();
+    if (!s) continue;
+    try {
+      const u = new URL(s);
+      if (u.protocol === "https:" && (u.origin === DEFAULT_BACKEND_ORIGIN || u.hostname.endsWith(".netlify.app"))) {
+        set.add(u.origin);
+      }
+    } catch (_) {}
+  }
+  return set;
+}
+
+function isApprovedOrigin(originStr) {
+  if (!originStr) return false;
+  if (getApprovedOrigins().has(originStr)) return true;
+  if (!isProductionEnv() && isLoopbackOrigin(originStr)) return true;
+  return false;
+}
+
 function sanitizePublicOrigin(event) {
-  const host = getHeader(event, "x-forwarded-host") || getHeader(event, "host");
-  const proto = getHeader(event, "x-forwarded-proto") || "https";
-  if (host && !/^(localhost|127\.0\.0\.1)(:|$)/i.test(host)) {
-    return `${proto}://${host}`;
+  const host = String(getHeader(event, "x-forwarded-host") || getHeader(event, "host") || "").trim();
+  const protoRaw = String(getHeader(event, "x-forwarded-proto") || "https").trim().toLowerCase();
+  const proto = protoRaw === "http" ? "http" : "https";
+  if (host) {
+    try {
+      const candidate = new URL(`${proto}://${host}`).origin;
+      if (isApprovedOrigin(candidate)) return candidate;
+    } catch (_) {}
   }
   return DEFAULT_BACKEND_ORIGIN;
+}
+
+function validateOAuthRedirectUri(platform, rawRedirectUri, fallbackOrigin) {
+  const pid = String(platform || "").toLowerCase().trim();
+  const expectedPath = `/api/integrations/${pid}/callback`;
+  const candidate = String(rawRedirectUri || `${fallbackOrigin}${expectedPath}`).trim();
+  if (!candidate || candidate.length > 512) {
+    return { valid: false, error: "Invalid OAuth redirect_uri." };
+  }
+  let u;
+  try {
+    u = new URL(candidate);
+  } catch (_) {
+    return { valid: false, error: "Malformed OAuth redirect_uri." };
+  }
+  if (u.username || u.password || u.hash || u.search) {
+    return { valid: false, error: "OAuth redirect_uri cannot contain credentials, query parameters, or fragments." };
+  }
+  if (u.pathname !== expectedPath) {
+    return { valid: false, error: "OAuth redirect_uri path does not match platform callback." };
+  }
+  if (!isApprovedOrigin(u.origin)) {
+    return { valid: false, error: "OAuth redirect_uri origin is not in the approved Adeet AI allowlist." };
+  }
+  if (isProductionEnv() && u.protocol !== "https:") {
+    return { valid: false, error: "Production OAuth redirect_uri must use HTTPS." };
+  }
+  return { valid: true, redirectUri: u.origin + u.pathname, callbackOrigin: u.origin };
 }
 
 async function startOAuthFlow(event, store, user, platform, body = {}) {
@@ -589,7 +659,21 @@ async function startOAuthFlow(event, store, user, platform, body = {}) {
   }
   const creds = getPlatformCreds(pid);
   const origin = sanitizePublicOrigin(event);
-  const redirectUri = String(body.redirect_uri || `${origin}/api/integrations/${pid}/callback`).trim();
+  const redirCheck = validateOAuthRedirectUri(pid, body.redirect_uri, origin);
+  if (!redirCheck.valid) {
+    return {
+      statusCode: 400,
+      payload: {
+        status: "error",
+        code: "INVALID_REDIRECT_URI",
+        platform: pid,
+        message: redirCheck.error,
+      },
+    };
+  }
+  const redirectUri = redirCheck.redirectUri;
+  const callbackOrigin = redirCheck.callbackOrigin;
+  const clientContext = String(body.client_context || "").toLowerCase() === "android" ? "android" : "web";
   if (!creds.client_id || !creds.client_secret) {
     return {
       statusCode: 400,
@@ -613,6 +697,8 @@ async function startOAuthFlow(event, store, user, platform, body = {}) {
     platform: pid,
     code_verifier: verifier,
     redirect_uri: redirectUri,
+    callback_origin: callbackOrigin,
+    client_context: clientContext,
     consumed: false,
     expires_at_ms: expiresAt,
   });
@@ -734,6 +820,10 @@ async function handleOAuthCallback(store, platform, state, code, errParam = "", 
   if (platform && st.platform !== String(platform).toLowerCase()) {
     return { statusCode: 400, payload: { status: "error", message: "OAuth platform mismatch for state." } };
   }
+  const redirVerify = validateOAuthRedirectUri(st.platform, st.redirect_uri, DEFAULT_BACKEND_ORIGIN);
+  if (!redirVerify.valid) {
+    return { statusCode: 400, payload: { status: "error", code: "INVALID_REDIRECT_URI", message: redirVerify.error } };
+  }
 
   st.consumed = true;
   await store.setJSON(sKey, st);
@@ -741,13 +831,23 @@ async function handleOAuthCallback(store, platform, state, code, errParam = "", 
   const spec = PLATFORMS[st.platform];
   const creds = getPlatformCreds(st.platform);
   if (!creds.client_id || !creds.client_secret) {
-    return { statusCode: 500, payload: { status: "error", code: "OAUTH_CLIENT_UNCONFIGURED", message: "OAuth client credentials missing on server." } };
+    return {
+      statusCode: 500,
+      payload: {
+        status: "error",
+        code: "OAUTH_CLIENT_UNCONFIGURED",
+        message: "OAuth client credentials missing on server.",
+        callback_origin: st.callback_origin || redirVerify.callbackOrigin,
+        client_context: st.client_context || "web",
+        state: st.state,
+      },
+    };
   }
 
   const form = new URLSearchParams({
     grant_type: "authorization_code",
     code,
-    redirect_uri: st.redirect_uri,
+    redirect_uri: redirVerify.redirectUri,
     client_id: creds.client_id,
   });
   const headers = { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" };
@@ -765,11 +865,29 @@ async function handleOAuthCallback(store, platform, state, code, errParam = "", 
   const tokJson = await resp.json().catch(() => ({}));
   if (!resp.ok || !tokJson.access_token) {
     const errTxt = tokJson.error_description || tokJson.error || `HTTP ${resp.status}`;
-    return { statusCode: 400, payload: { status: "error", message: `${spec.display_name} OAuth exchange failed: ${errTxt}` } };
+    return {
+      statusCode: 400,
+      payload: {
+        status: "error",
+        message: `${spec.display_name} OAuth exchange failed: ${errTxt}`,
+        callback_origin: st.callback_origin || redirVerify.callbackOrigin,
+        client_context: st.client_context || "web",
+        state: st.state,
+      },
+    };
   }
 
   const acct = await storeAccountTokens(store, st.uid, st.platform, tokJson);
-  return { statusCode: 200, payload: { status: "success", account: acct } };
+  return {
+    statusCode: 200,
+    payload: {
+      status: "success",
+      account: acct,
+      callback_origin: st.callback_origin || redirVerify.callbackOrigin,
+      client_context: st.client_context || "web",
+      state: st.state,
+    },
+  };
 }
 
 async function getValidAccessToken(store, uid, accountId) {
@@ -888,6 +1006,9 @@ async function disconnectAndRevokeAccount(store, uid, accountId) {
 module.exports = {
   DEFAULT_BACKEND_ORIGIN,
   PLATFORMS,
+  isApprovedOrigin,
+  sanitizePublicOrigin,
+  validateOAuthRedirectUri,
   corsHeaders,
   jsonResp,
   htmlResp,

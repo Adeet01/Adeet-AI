@@ -1,22 +1,38 @@
-# Adeet AI Multi-Platform Release Manifest (December 20, 2026)
+# Adeet AI — Release Manifest & Checksums
 
-## 1. Windows (`v2.1.2`) — Built & Verified Locally
-- **Installer:** `Adeet-AI-Setup-v2.1.2.exe` (`285,881,631` bytes)
+**Founder & Creator:** Adeet Kumar  
+**Official Website:** https://adeet-ai-official.netlify.app/  
+**GitHub Repository:** https://github.com/Adeet01/Adeet-AI  
+
+## 1. Hosted Public Releases (Live on GitHub Releases)
+
+- **Windows Stable (`v2.0.1` — Dec 4, 2026):**
+  - File: `Adeet-AI-Setup-v2.0.1.exe` (`255,022,902` bytes)
+  - SHA-256: `9e43812641e39a7290c1df9c2d879494f85bc2504fbf57ff240b5069c221db3f`
+  - Release URL: https://github.com/Adeet01/Adeet-AI/releases/tag/v2.0.1
+- **Android Production (`v2.0.2` — Dec 5, 2026, `versionCode 3`):**
+  - File: `Adeet-AI-Android-v2.0.2.apk` (`2,914,108` bytes)
+  - SHA-256: `57cfe56b2c0f20433bb219344b9c3fcd90c04386502a8e778744ba6574f75dd0`
+  - Release URL: https://github.com/Adeet01/Adeet-AI/releases/tag/v2.0.2-android
+
+## 2. Locally Built / Older Signed Packages Pending or Not Recommended for Release
+
+- **Windows Installer (`v2.1.2` — Built Dec 20, 2026; GitHub Release upload pending):**
+  - File: `Adeet-AI-Setup-v2.1.2.exe` (`285,881,631` bytes)
   - SHA-256: `6a658a23ca603f62c11ec3b6f4dd7f462286466550e3b7c7a40e81504b31fe03`
-- **Portable Archive:** `Adeet-AI-Portable-v2.1.2-win64.zip` (`419,988,065` bytes)
+- **Windows Portable Archive (`v2.1.2` — Built Dec 20, 2026; GitHub Release upload pending):**
+  - File: `Adeet-AI-Portable-v2.1.2-win64.zip` (`419,988,065` bytes)
   - SHA-256: `65dbec0d3ec56522853fe1f06f932db6509cb0237eaedbbb94a8996aa6fb7370`
-- **Highlights:** Standalone Python + Flask + PyQt6 desktop runtime, Adeet Dots, Computer Use virtual cursor & UIA control, local Ollama `qwen2.5-coder:3b`, universal persistent memory, and AES-256-GCM per-user API key isolation (`Gemini -> Groq -> OpenAI`).
-- **Verification:** 50/50 Windows pytest assertions passed (`tests/test_per_user_keys_windows.py`, `test_universal_memory_suite.py`, `tests/test_chat_isolation.py`, `tests/test_phase3_auth_oauth_isolation.py`, `tests/test_phase1_bar_and_phase4_cursor.py`, `tests/test_phase7_handsfree_voice.py`, `tests/test_dots_and_computer_use.py`, `tests/test_universal_app_control.py`, `tests/test_download_website_and_updates.py`).
-- **Distribution Note:** Binary upload to GitHub Releases (`Adeet01/Adeet-AI`) requires authenticated GitHub Release upload (`gh` / web UI).
-
-## 2. Android (`v2.0.31` Release Signed / `v2.1.0` Source & Debug Preview)
-- **Latest Release-Signed APK:** `Adeet-AI-Android.apk` (`v2.0.31`, `versionCode 32`, `3,792,608` bytes)
+- **Local Older Signed Android Build (`v2.0.31` — Signed Dec 17, 2026, `versionCode 32`):**
+  - File: `Adeet-AI-Android-v2.0.31.apk` (`3,792,608` bytes)
   - SHA-256: `ff9dfcab9915ce743f97680ab813a5dc44ab2f66822644ea6898021661b4258b`
   - Signing Certificate SHA-256: `e5b74c3cebe935684cf17ecc04365ee084af432ff41200ad8844cadc152ab4e8`
-- **v2.1.0 Build Status:** Source (`versionCode 33`) & debug preview (`Adeet-AI-Android-v2.1.0-debug-preview.apk`, `3,800,872` bytes, SHA-256 `c40c520571692ad8ed97fd19831f17252b474cf64c7b4dec8ea6ee46b64aeef9`) compiled; production release signing requires interactive keystore passphrase via `sign_and_install_v2_1_0.ps1`.
-- **Google Play Store:** Not published.
+  - Status: **Android v2.0.31 is an older locally signed pre-Stage-3A release. It is not the latest verified Android release and is not the recommended current download.**
 
-## 3. macOS (`com.adeet.ai.macos`) & iPhone / iOS (`com.adeet.ai.ios`) — Native Swift 6 + SwiftUI Source Complete
-- Implemented under `apple/` (`Package.swift`, `project.yml`, `Packages/`, `macOS/`, `iOS/`, `SharedSpecifications/`, `Tests/`).
-- Standalone Keychain per-user key isolation (`Gemini -> Groq -> OpenAI` fallback), 7 Personality Modes, Adeet Dots, on-device memory, AVFoundation speech.
-- **Blocked on Windows host:** Compiling `.app`/`.dmg`/`.ipa` and TestFlight/App Store distribution require macOS with Xcode 16+, Apple Developer signing certificates, and notarization credentials.
+## 3. Blocked / Pending Security Audit & Rebuild (Not Published)
+
+- **Android `v2.1.0` (`versionCode 33`):** **Blocked pending Stage 3A.4 independent audit, fresh build/signing, and physical-device validation.** Earlier local `v2.1.0` builds are superseded and must not be distributed.
+
+## 4. Apple Platforms (`com.adeet.ai.macos` & `com.adeet.ai.ios`)
+
+- Native Swift 6 + SwiftUI source is prepared under `apple/`. Signed `.dmg`, `.ipa`, TestFlight, and App Store builds remain pending macOS hardware + Xcode + Apple Developer signing.

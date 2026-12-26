@@ -357,7 +357,7 @@ const PLATFORMS = {
     releaseDate: 'Dec 4, 2026',
     f: 'Adeet-AI-Setup-v2.0.1.exe',
     s: '243.2 MB',
-    cmd: 'winget install AdeetAI.AdeetAI',
+    cmd: 'curl.exe -L -o Adeet-AI-Setup-v2.0.1.exe https://adeet-ai-official.netlify.app/api/releases/download/Adeet-AI-Setup-v2.0.1.exe',
     arch: 'x64 (Windows 10 / 11)',
     req: ['Windows 10 or 11 (64-bit)', '4 GB RAM minimum', 'Intel / AMD x64', '1 GB Free Space'],
     status: 'published',
@@ -436,7 +436,9 @@ function showPlatform(key) {
   if (cmd && cmdLab) {
     clearTimeout(cmdTypeTimer);
     cmd.classList.remove('typing');
-    cmdLab.textContent = key === 'and' ? 'Direct APK release link' : 'Install with one command';
+    cmdLab.textContent = (key === 'and' || key === 'ios')
+      ? (key === 'and' ? 'Direct APK release link' : 'Source repository')
+      : (key === 'win' ? 'Download from terminal (PowerShell / CMD)' : 'Build from source (macOS)');
     cmd.textContent = p.cmd;
     cmd.dataset.full = p.cmd;
   }

@@ -132,6 +132,8 @@ button {
   height: 34px;
   flex: none;
   display: block;
+  border-radius: 8px;
+  object-fit: contain;
 }
 
 /* Progress bar & ambient background blobs */

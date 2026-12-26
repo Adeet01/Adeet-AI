@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { createRequire } from "node:module";
 
 process.env.ADEET_TEST_VAULT_KEY = "test_vault_key_for_dots_serverless_suite_1234";
+process.env.ADEET_SESSION_SECRET = "test_independent_session_secret_dots_serverless_32b";
 const require = createRequire(import.meta.url);
 const dotsFn = require("./netlify/functions/dots.js");
 const workerFn = require("./netlify/functions/dots-worker.js");
@@ -28,7 +29,7 @@ function makeMemoryStore() {
 
 function makeFakeHmacToken(uid, email) {
   const payload = Buffer.from(JSON.stringify({ uid, email, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
-  const sig = crypto.createHmac("sha256", process.env.ADEET_TEST_VAULT_KEY).update(`v1.${payload}`).digest("base64url");
+  const sig = crypto.createHmac("sha256", process.env.ADEET_SESSION_SECRET).update(`v1.${payload}`).digest("base64url");
   return `v1.${payload}.${sig}`;
 }
 
